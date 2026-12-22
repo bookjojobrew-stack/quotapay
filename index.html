@@ -53,12 +53,19 @@ const view=$('#view');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'R'+n.toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
 const total=j=>j.items.reduce((s,i)=>s+i.a,0);
+const cents=n=>Math.round(n*100)/100;
+const add=list=>cents((list||[]).reduce((t,x)=>t+x.a,0));
+const received=j=>j.status==='paid'?total(j):add(j.payments);
+const owing=j=>Math.max(0,cents(total(j)-received(j)));
+const profit=j=>cents(total(j)-add(j.costs));
 const labels={quoted:'Quote sent',accepted:'Owes you',paid:'Paid'};
 const ref=j=>(j.status==='quoted'?'Quote':'Invoice')+' #'+j.num;
 const ok=r=>{if(r.error){alert('Could not reach your account: '+r.error.message);throw r.error}return r.data};
 // Save only if the job still has the status this screen shows, e.g. the customer has not accepted it since.
 const update=async(j,c)=>{
-  const saved=ok(await db.from('quotapay_jobs').update(c).eq('id',j.id).eq('status',j.status).select('id'));
+  let change=db.from('quotapay_jobs').update(c).eq('id',j.id).eq('status',j.status);
+  if(c.payments)change=change.eq('payments',JSON.stringify(j.payments||[]));
+  const saved=ok(await change.select('id'));
   if(!saved.length){alert('This job has changed, perhaps your customer accepted it. Your change was not saved.');await start();throw new Error('stale job')}
   Object.assign(j,c);
 };
@@ -70,10 +77,13 @@ const card=j=>`<button class="card job" data-id="${j.id}">
 
 function home(){
   const late=data.jobs.filter(j=>j.status==='accepted'&&age(j)>=7).sort((a,b)=>new Date(a.date)-new Date(b.date));
-  const sum=s=>data.jobs.filter(j=>j.status===s).reduce((t,j)=>t+total(j),0);
+  const owed=data.jobs.filter(j=>j.status==='accepted').reduce((t,j)=>t+owing(j),0);
+  const got=data.jobs.reduce((t,j)=>t+received(j),0);
+  const costed=data.jobs.filter(j=>j.status==='paid'&&(j.costs||[]).length);
   view.innerHTML=`<div class="stats">
-    <div class="card"><small>Owed to you</small><b>${money(sum('accepted'))}</b></div>
-    <div class="card"><small>Paid</small><b style="color:var(--green)">${money(sum('paid'))}</b></div></div>
+    <div class="card"><small>Owed to you</small><b>${money(owed)}</b></div>
+    <div class="card"><small>Received</small><b style="color:var(--green)">${money(got)}</b></div></div>
+    ${costed.length?`<div class="card"><div class="row"><span>Profit on ${costed.length} paid job(s) with costs</span><b>${money(costed.reduce((t,j)=>t+profit(j),0))}</b></div></div>`:''}
     <button class="btn green" id="new">+ New quote</button>
     ${late.length?`<h2 style="margin-top:20px">Overdue (${late.length})</h2>${late.map(card).join('')}`:''}
     <h2 style="margin-top:20px">All jobs</h2>
@@ -93,13 +103,14 @@ function form(job){
     <button type="button" class="btn plain" id="add">+ Add line</button>
     <datalist id="people">${[...customers.keys()].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
     <datalist id="work">${[...prices.keys()].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    <label for="dep">Deposit needed to start (optional)</label><input id="dep" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands">
     <p class="muted" id="err" role="alert"></p>
     <button class="btn green">Save quote</button>
     <button type="button" class="btn plain" id="back">Cancel</button></form>`;
   $('#add').onclick=()=>$('#lines').insertAdjacentHTML('beforeend',line);
   $('#back').onclick=job?()=>detail(job.id):home;
   if(job){
-    $('#c').value=job.customer;$('#p').value=job.phone;
+    $('#c').value=job.customer;$('#p').value=job.phone;$('#dep').value=+job.deposit||'';
     $('#lines').innerHTML=line.repeat(job.items.length);
     view.querySelectorAll('.items').forEach((r,i)=>{r.querySelector('.d').value=job.items[i].d;r.querySelector('.a').value=job.items[i].a});
   }
@@ -116,7 +127,9 @@ function form(job){
     if(!customer||!items.length){$('#err').textContent='Add a customer name and at least one line with a description and a price.';return}
     const button=e.submitter;if(button)button.disabled=true;
     try{
-      const fields={customer,phone:$('#p').value.trim(),items};
+      const deposit=cents(parseFloat($('#dep').value)||0);
+    if(deposit<0||deposit>add(items)){$('#err').textContent='The deposit cannot be more than the total.';return}
+    const fields={customer,phone:$('#p').value.trim(),items,deposit};
       if(job){await update(job,fields);return detail(job.id)}
       const j=ok(await db.from('quotapay_jobs').insert(fields).select().single());
       data.jobs.unshift(j);detail(j.id);
@@ -131,8 +144,10 @@ function message(j){
   const pay=(j.link?`\n\nPay here: ${j.link}`:'')+bank;
   const sign=data.biz.phone?`\n${data.biz.phone}`:'';
   const view_=`${location.origin}${location.pathname}?q=${j.token}`;
-  if(j.status==='quoted')return `${who}\n\nHere is your quote #${j.num} from ${from}:\n${lines}\n\nTotal: ${money(total(j))}\n\nView and accept here: ${view_}\nOr reply YES.${sign}`;
-  if(j.status==='accepted')return `${who}\n\nA friendly reminder that invoice #${j.num} from ${from} for ${money(total(j))} is still open.${pay}\n\nThank you!${sign}`;
+  if(j.status==='quoted')return `${who}\n\nHere is your quote #${j.num} from ${from}:\n${lines}\n\nTotal: ${money(total(j))}\n\n${+j.deposit?`Deposit to start: ${money(+j.deposit)}\n`:''}View and accept here: ${view_}\nOr reply YES.${sign}`;
+  const dep=cents(Math.min(+j.deposit||0,total(j))-received(j));
+  if(j.status==='accepted'&&dep>0)return `${who}\n\nThank you for accepting. Please pay the deposit of ${money(dep)} on invoice #${j.num} from ${from} so that we can start.${pay}\n\nThank you!${sign}`;
+  if(j.status==='accepted')return `${who}\n\nA friendly reminder that invoice #${j.num} from ${from} for ${money(total(j))} has ${money(owing(j))} still to pay.${pay}\n\nThank you!${sign}`;
   return `${who}\n\nWe received your payment of ${money(total(j))} for invoice #${j.num}. Thank you!\n${from}`;
 }
 
@@ -154,8 +169,11 @@ function detail(id){
     ${j.items.map(i=>`<div class="row"><span>${esc(i.d)}</span><span>${money(i.a)}</span></div>`).join('')}
     <hr style="border:0;border-top:1px solid var(--line)">
     <div class="row"><span>Total</span><span class="total">${money(total(j))}</span></div>
+    ${+j.deposit&&j.status!=='paid'?`<div class="row"><span>Deposit to start</span><span>${money(+j.deposit)}</span></div>`:''}
+    ${add(j.payments)?`<div class="row"><span>Received</span><span>${money(add(j.payments))}</span></div><div class="row"><b>Still to pay</b><b>${money(owing(j))}</b></div>`:''}
     ${data.biz.bank&&j.status!=='paid'?`<p><small>Banking details</small><br><span style="white-space:pre-line">${esc(data.biz.bank)}</span><br><small>Reference: ${ref(j)}</small></p>`:''}</div>
     <div class="noprint">
+    ${j.status==='accepted'?`<label for="amt">Payment received (deposit or part)</label><input id="amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands"><button class="btn plain" id="record">Record payment</button>`:''}
     ${j.status==='accepted'?`<label for="l">Payment link (paste from your payment provider)</label><input id="l" type="url" placeholder="https://" value="${esc(j.link)}">`:''}
     <button class="btn" id="send">${send}</button>
     ${j.status==='quoted'?'<button class="btn green" id="next">Customer accepted</button>':''}
@@ -163,7 +181,31 @@ function detail(id){
     ${j.status==='quoted'?'<button class="btn plain" id="edit">Edit quote</button>':''}
     <button class="btn plain" id="print">Print or save as PDF</button>
     <button class="btn plain" id="back">Back</button>
+    <div class="card" style="margin-top:14px"><b>My costs and profit</b><br><small>Only you see this.</small>
+      ${(j.costs||[]).map((c,i)=>`<div class="row"><span>${esc(c.d)}</span><span>${money(c.a)} <button class="link" data-cost="${i}" aria-label="Remove cost">✕</button></span></div>`).join('')}
+      <div class="items" style="margin-top:8px"><input id="cd" list="kinds" placeholder="Materials, transport, helper" aria-label="Cost"><input id="ca" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands" aria-label="Cost amount"></div>
+      <datalist id="kinds"><option value="Materials"><option value="Transport"><option value="Helper"></datalist>
+      <button class="btn plain" id="addcost">Add cost</button>
+      ${(j.costs||[]).length?`<div class="row" style="margin-top:8px"><b>${profit(j)<0?'Loss':'Profit'} on this job</b><b>${money(Math.abs(profit(j)))}</b></div>`:''}</div>
     <button class="link" id="del">Delete this job</button></div>`;
+  $('#addcost').onclick=async()=>{
+    const d=$('#cd').value.trim(),a=cents(parseFloat($('#ca').value));
+    if(!d||!(a>0)){alert('Enter what the cost was and the amount.');return}
+    $('#addcost').disabled=true;
+    await update(j,{costs:[...(j.costs||[]),{d,a}]});detail(id);
+  };
+  view.querySelectorAll('[data-cost]').forEach(b=>b.onclick=async()=>{await update(j,{costs:j.costs.filter((c,i)=>i!==+b.dataset.cost)});detail(id)});
+  const pay=async a=>{
+    const payments=[...(j.payments||[]),{a,date:new Date().toISOString()}],done=add(payments)>=total(j);
+    await update(j,done?{payments,status:'paid',paid_date:new Date().toISOString()}:{payments});
+    detail(id);
+  };
+  const record=$('#record');
+  if(record)record.onclick=()=>{
+    const a=cents(parseFloat($('#amt').value));
+    if(!(a>0)||a>owing(j)){alert('Enter an amount up to '+money(owing(j))+'.');return}
+    record.disabled=true;pay(a);
+  };
   const l=$('#l');
   if(l)l.oninput=()=>{const v=l.value.trim();j.link=/^https:\/\/\S+$/.test(v)?v:''};
   if(l)l.onchange=()=>update(j,{link:j.link});
@@ -172,8 +214,7 @@ function detail(id){
   if(next)next.onclick=async()=>{
     next.disabled=true;
     const now=new Date().toISOString();
-    await update(j,j.status==='quoted'?{status:'accepted',date:now}:{status:'paid',paid_date:now});
-    detail(id);
+    if(j.status==='quoted'){await update(j,{status:'accepted',date:now});detail(id)}else await pay(owing(j));
   };
   const edit=$('#edit');
   if(edit)edit.onclick=()=>form(j);
@@ -286,6 +327,8 @@ async function publicQuote(token){
     <h2>${q.status==='quoted'?'Quote':'Invoice'} #${q.id}</h2><p>For ${esc(q.customer)}</p>
     ${q.items.map(i=>`<div class="row"><span>${esc(i.d)}</span><span>${money(i.a)}</span></div>`).join('')}
     <div class="row"><span>Total</span><span class="total">${money(sum)}</span></div>
+    ${+q.deposit&&!paid?`<div class="row"><span>Deposit to start</span><span>${money(+q.deposit)}</span></div>`:''}
+    ${+q.received&&!paid?`<div class="row"><span>Received</span><span>${money(+q.received)}</span></div><div class="row"><b>Still to pay</b><b>${money(Math.max(0,sum-q.received))}</b></div>`:''}
     ${q.biz.bank&&!paid?`<p><small>Banking details</small><br><span style="white-space:pre-line">${esc(q.biz.bank)}</span><br><small>Reference: Invoice #${q.id}</small></p>`:''}</div>
     ${q.status==='quoted'?'<button class="btn green" id="yes">Accept quote</button>':`<p>${paid?'This invoice has been paid. Thank you!':'You have accepted this quote.'}</p>`}`;
   const yes=$('#yes');
