@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuotaPay</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#10233F">
+<meta name="apple-mobile-web-app-title" content="QuotaPay">
 <style>
 :root{--navy:#10233F;--green:#0E9F65;--grey:#5B6778;--line:#E3E7ED}
 *{box-sizing:border-box}
@@ -21,6 +26,7 @@ small,.muted{color:var(--grey);font-size:13px}
 .tag.accepted{background:#FFF0CF}.tag.paid{background:#D8F5E7;color:#076B42}
 button.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:8px;font:600 16px inherit;font-family:inherit;background:var(--navy);color:#fff;cursor:pointer}
 button.btn.green{background:var(--green)}button.btn.plain{background:#fff;color:var(--navy);border:1px solid var(--line)}
+#msg{min-height:1em}.logo{max-width:120px;max-height:80px;display:block;margin-bottom:8px}
 button.link{background:none;border:0;color:var(--grey);font:inherit;cursor:pointer}
 label{display:block;font-size:13px;color:var(--grey);margin:10px 0 4px}
 input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;color:inherit;background:#fff}
@@ -38,7 +44,10 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 <script src="config.js"></script>
 <script>
 const day=864e5;
-let db, data={biz:{name:''},jobs:[]};
+let db, data={biz:{name:'',phone:'',bank:'',logo:''},jobs:[]};
+const hash=new URLSearchParams(location.hash.slice(1));
+let recovering=hash.get('type')==='recovery';
+const linkError=hash.get('error_description');
 const $=s=>document.querySelector(s);
 const view=$('#view');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,32 +58,52 @@ const ref=j=>(j.status==='quoted'?'Quote':'Invoice')+' #'+j.id;
 const ok=r=>{if(r.error){alert('Could not reach your account: '+r.error.message);throw r.error}return r.data};
 const update=async(j,c)=>{ok(await db.from('quotapay_jobs').update(c).eq('id',j.id));Object.assign(j,c)};
 
+const age=j=>Math.floor((Date.now()-new Date(j.date))/day);
+const card=j=>`<button class="card job" data-id="${j.id}">
+  <div class="row"><b>${esc(j.customer)}</b><b>${money(total(j))}</b></div>
+  <div class="row"><small>${ref(j)} · ${esc(j.items[0].d)}</small><span class="tag ${j.status}">${labels[j.status]}</span></div></button>`;
+
 function home(){
+  const late=data.jobs.filter(j=>j.status==='accepted'&&age(j)>=7).sort((a,b)=>new Date(a.date)-new Date(b.date));
   const sum=s=>data.jobs.filter(j=>j.status===s).reduce((t,j)=>t+total(j),0);
   view.innerHTML=`<div class="stats">
     <div class="card"><small>Owed to you</small><b>${money(sum('accepted'))}</b></div>
     <div class="card"><small>Paid</small><b style="color:var(--green)">${money(sum('paid'))}</b></div></div>
     <button class="btn green" id="new">+ New quote</button>
-    <h2 style="margin-top:20px">Jobs</h2>
-    ${data.jobs.map(j=>`<button class="card job" data-id="${j.id}">
-      <div class="row"><b>${esc(j.customer)}</b><b>${money(total(j))}</b></div>
-      <div class="row"><small>${ref(j)} · ${esc(j.items[0].d)}</small><span class="tag ${j.status}">${labels[j.status]}</span></div></button>`).join('')||'<p class="muted">No jobs yet.</p>'}`;
-  $('#new').onclick=form;
+    ${late.length?`<h2 style="margin-top:20px">Overdue (${late.length})</h2>${late.map(card).join('')}`:''}
+    <h2 style="margin-top:20px">All jobs</h2>
+    ${data.jobs.map(card).join('')||'<p class="muted">No jobs yet.</p>'}`;
+  $('#new').onclick=()=>form();
   view.querySelectorAll('.job').forEach(b=>b.onclick=()=>detail(+b.dataset.id));
 }
 
-function form(){
-  const line='<div class="items"><input class="d" placeholder="What is the work?" aria-label="Description"><input class="a" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands" aria-label="Amount"></div>';
-  view.innerHTML=`<h2>New quote</h2><form id="f">
-    <label for="c">Customer name</label><input id="c" required>
+function form(job){
+  const line='<div class="items"><input class="d" list="work" placeholder="What is the work?" aria-label="Description"><input class="a" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands" aria-label="Amount"></div>';
+  const customers=new Map(),prices=new Map();
+  [...data.jobs].reverse().forEach(j=>{customers.set(j.customer,j.phone||customers.get(j.customer)||'');j.items.forEach(i=>prices.set(i.d,i.a))});
+  view.innerHTML=`<h2>${job?'Edit quote #'+job.id:'New quote'}</h2><form id="f">
+    <label for="c">Customer name</label><input id="c" list="people" autocomplete="off" required>
     <label for="p">WhatsApp number (optional)</label><input id="p" type="tel" placeholder="082 123 4567">
     <label>Work and price</label><div id="lines">${line}</div>
     <button type="button" class="btn plain" id="add">+ Add line</button>
+    <datalist id="people">${[...customers.keys()].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    <datalist id="work">${[...prices.keys()].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
     <p class="muted" id="err" role="alert"></p>
     <button class="btn green">Save quote</button>
     <button type="button" class="btn plain" id="back">Cancel</button></form>`;
   $('#add').onclick=()=>$('#lines').insertAdjacentHTML('beforeend',line);
-  $('#back').onclick=home;
+  $('#back').onclick=job?()=>detail(job.id):home;
+  if(job){
+    $('#c').value=job.customer;$('#p').value=job.phone;
+    $('#lines').innerHTML=line.repeat(job.items.length);
+    view.querySelectorAll('.items').forEach((r,i)=>{r.querySelector('.d').value=job.items[i].d;r.querySelector('.a').value=job.items[i].a});
+  }
+  $('#c').onchange=()=>{const n=customers.get($('#c').value);if(n&&!$('#p').value)$('#p').value=n};
+  $('#lines').onchange=e=>{
+    if(!e.target.classList.contains('d'))return;
+    const amount=e.target.parentElement.querySelector('.a'),known=prices.get(e.target.value);
+    if(known&&!amount.value)amount.value=known;
+  };
   $('#f').onsubmit=async e=>{
     e.preventDefault();
     const items=[...view.querySelectorAll('.items')].map(r=>({d:r.querySelector('.d').value.trim(),a:Math.round(parseFloat(r.querySelector('.a').value)*100)/100})).filter(i=>i.d&&i.a>0);
@@ -82,7 +111,9 @@ function form(){
     if(!customer||!items.length){$('#err').textContent='Add a customer name and at least one line with a description and a price.';return}
     const button=e.submitter;if(button)button.disabled=true;
     try{
-      const j=ok(await db.from('quotapay_jobs').insert({customer,phone:$('#p').value.trim(),items}).select().single());
+      const fields={customer,phone:$('#p').value.trim(),items};
+      if(job){await update(job,fields);return detail(job.id)}
+      const j=ok(await db.from('quotapay_jobs').insert(fields).select().single());
       data.jobs.unshift(j);detail(j.id);
     }finally{if(button)button.disabled=false}
   };
@@ -91,9 +122,12 @@ function form(){
 function message(j){
   const lines=j.items.map(i=>`• ${i.d}: ${money(i.a)}`).join('\n');
   const who=`Hi ${j.customer},`, from=data.biz.name;
-  const pay=j.link?`\n\nPay here: ${j.link}`:'';
-  if(j.status==='quoted')return `${who}\n\nHere is your quote #${j.id} from ${from}:\n${lines}\n\nTotal: ${money(total(j))}\n\nReply YES to accept.`;
-  if(j.status==='accepted')return `${who}\n\nA friendly reminder that invoice #${j.id} from ${from} for ${money(total(j))} is still open.${pay}\n\nThank you!`;
+  const bank=data.biz.bank?`\n\nBank transfer:\n${data.biz.bank}\nReference: ${ref(j)}`:'';
+  const pay=(j.link?`\n\nPay here: ${j.link}`:'')+bank;
+  const sign=data.biz.phone?`\n${data.biz.phone}`:'';
+  const view_=`${location.origin}${location.pathname}?q=${j.token}`;
+  if(j.status==='quoted')return `${who}\n\nHere is your quote #${j.id} from ${from}:\n${lines}\n\nTotal: ${money(total(j))}\n\nView and accept here: ${view_}\nOr reply YES.${sign}`;
+  if(j.status==='accepted')return `${who}\n\nA friendly reminder that invoice #${j.id} from ${from} for ${money(total(j))} is still open.${pay}\n\nThank you!${sign}`;
   return `${who}\n\nWe received your payment of ${money(total(j))} for invoice #${j.id}. Thank you!\n${from}`;
 }
 
@@ -105,20 +139,23 @@ function whatsapp(j){
 
 function detail(id){
   const j=data.jobs.find(x=>x.id===id);
-  const age=Math.floor((Date.now()-new Date(j.date))/day);
   const send={quoted:'Send quote on WhatsApp',accepted:'Send reminder on WhatsApp',paid:'Send thank-you on WhatsApp'}[j.status];
   view.innerHTML=`<div class="card">
+    ${data.biz.logo?`<img class="logo" src="${esc(data.biz.logo)}" alt="">`:''}
     <div class="row"><b>${esc(data.biz.name)}</b><span class="tag ${j.status}">${labels[j.status]}</span></div>
+    ${data.biz.phone?`<small>${esc(data.biz.phone)}</small>`:''}
     <h2>${ref(j)}</h2>
-    <p>For ${esc(j.customer)}<br><small>${new Date(j.date).toLocaleDateString('en-ZA')} · ${age} day(s) ago</small></p>
+    <p>For ${esc(j.customer)}<br><small>${new Date(j.date).toLocaleDateString('en-ZA')} · ${age(j)} day(s) ago</small></p>
     ${j.items.map(i=>`<div class="row"><span>${esc(i.d)}</span><span>${money(i.a)}</span></div>`).join('')}
     <hr style="border:0;border-top:1px solid var(--line)">
-    <div class="row"><span>Total</span><span class="total">${money(total(j))}</span></div></div>
+    <div class="row"><span>Total</span><span class="total">${money(total(j))}</span></div>
+    ${data.biz.bank&&j.status!=='paid'?`<p><small>Banking details</small><br><span style="white-space:pre-line">${esc(data.biz.bank)}</span><br><small>Reference: ${ref(j)}</small></p>`:''}</div>
     <div class="noprint">
     ${j.status==='accepted'?`<label for="l">Payment link (paste from your payment provider)</label><input id="l" type="url" placeholder="https://" value="${esc(j.link)}">`:''}
     <button class="btn" id="send">${send}</button>
     ${j.status==='quoted'?'<button class="btn green" id="next">Customer accepted</button>':''}
     ${j.status==='accepted'?'<button class="btn green" id="next">Mark as paid</button>':''}
+    ${j.status==='quoted'?'<button class="btn plain" id="edit">Edit quote</button>':''}
     <button class="btn plain" id="print">Print or save as PDF</button>
     <button class="btn plain" id="back">Back</button>
     <button class="link" id="del">Delete this job</button></div>`;
@@ -133,18 +170,87 @@ function detail(id){
     await update(j,j.status==='quoted'?{status:'accepted',date:now}:{status:'paid',paid_date:now});
     detail(id);
   };
+  const edit=$('#edit');
+  if(edit)edit.onclick=()=>form(j);
   $('#print').onclick=()=>window.print();
   $('#back').onclick=home;
   $('#del').onclick=async()=>{if(confirm('Delete this job?')){ok(await db.from('quotapay_jobs').delete().eq('id',id));data.jobs=data.jobs.filter(x=>x.id!==id);home()}};
 }
 
+const shrink=file=>new Promise((done,fail)=>{
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const k=Math.min(1,300/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);done(c.toDataURL('image/png'));
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);fail()};
+  img.src=url;
+});
+
 $('#settingsBtn').onclick=()=>{
-  view.innerHTML=`<h2>Settings</h2><label for="n">Business name</label><input id="n" maxlength="80" value="${esc(data.biz.name)}">
+  let logo=data.biz.logo||'';
+  view.innerHTML=`<h2>Settings</h2>
+    <label for="n">Business name</label><input id="n" maxlength="80" value="${esc(data.biz.name)}">
+    <label for="bp">Business phone (shown on quotes)</label><input id="bp" type="tel" maxlength="30" value="${esc(data.biz.phone)}">
+    <label for="bk">Banking details (shown on quotes and invoices)</label><textarea id="bk" rows="4" maxlength="300" placeholder="Bank, account name, account number, branch code">${esc(data.biz.bank)}</textarea>
+    <label for="lg">Logo</label><img class="logo" id="pre" alt="Your logo"><input id="lg" type="file" accept="image/*">
+    <button type="button" class="link" id="nologo">Remove logo</button>
+    <p class="muted" id="msg" role="alert"></p>
     <button class="btn green" id="save">Save</button>
     <button class="btn plain" id="out">Log out</button>`;
-  $('#save').onclick=async()=>{const name=$('#n').value.trim();if(!name)return;ok(await db.from('quotapay_businesses').upsert({name}));data.biz.name=name;home()};
+  const show=()=>{$('#pre').hidden=$('#nologo').hidden=!logo;if(logo)$('#pre').src=logo};
+  show();
+  $('#lg').onchange=async()=>{
+    const f=$('#lg').files[0];if(!f)return;
+    try{const small=await shrink(f);if(small.length>200000)throw 0;logo=small;$('#msg').textContent='';show()}
+    catch(e){$('#msg').textContent='That picture could not be used. Try a smaller PNG or JPG.'}
+  };
+  $('#nologo').onclick=()=>{logo='';$('#lg').value='';show()};
+  $('#save').onclick=async()=>{
+    const biz={name:$('#n').value.trim(),phone:$('#bp').value.trim(),bank:$('#bk').value.trim(),logo};
+    if(!biz.name){$('#msg').textContent='Enter your business name.';return}
+    ok(await db.from('quotapay_businesses').upsert(biz));data.biz=biz;home();
+  };
   $('#out').onclick=async()=>{await db.auth.signOut();location.reload()};
 };
+
+function newPassword(){
+  view.innerHTML=`<h2>Choose a new password</h2><form id="r" novalidate>
+    <label for="w">New password</label><input id="w" type="password" autocomplete="new-password">
+    <p class="muted" id="msg" role="alert"></p>
+    <button class="btn green">Save password</button></form>`;
+  $('#r').onsubmit=async e=>{
+    e.preventDefault();
+    if($('#w').value.length<6){$('#msg').textContent='Your password needs at least 6 characters.';return}
+    const r=await db.auth.updateUser({password:$('#w').value});
+    if(r.error){$('#msg').textContent=r.error.message;return}
+    recovering=false;start();
+  };
+}
+
+async function publicQuote(token){
+  const {data:q,error}=await db.rpc('quotapay_view',{t:token});
+  if(error||!q){view.innerHTML=`<p>${error?'This quote could not be loaded. Please try again.':'This quote was not found. Ask the business to send it again.'}</p>`;return}
+  const sum=q.items.reduce((t,i)=>t+i.a,0),paid=q.status==='paid';
+  view.innerHTML=`<div class="card">
+    ${q.biz.logo?`<img class="logo" src="${esc(q.biz.logo)}" alt="">`:''}
+    <b>${esc(q.biz.name)}</b><br><small>${esc(q.biz.phone)}</small>
+    <h2>${q.status==='quoted'?'Quote':'Invoice'} #${q.id}</h2><p>For ${esc(q.customer)}</p>
+    ${q.items.map(i=>`<div class="row"><span>${esc(i.d)}</span><span>${money(i.a)}</span></div>`).join('')}
+    <div class="row"><span>Total</span><span class="total">${money(sum)}</span></div>
+    ${q.biz.bank&&!paid?`<p><small>Banking details</small><br><span style="white-space:pre-line">${esc(q.biz.bank)}</span><br><small>Reference: Invoice #${q.id}</small></p>`:''}</div>
+    ${q.status==='quoted'?'<button class="btn green" id="yes">Accept quote</button>':`<p>${paid?'This invoice has been paid. Thank you!':'You have accepted this quote.'}</p>`}`;
+  const yes=$('#yes');
+  if(yes)yes.onclick=async()=>{
+    if(!confirm('Accept this quote for '+money(sum)+'?'))return;
+    yes.disabled=true;
+    const r=await db.rpc('quotapay_accept',{t:token,seen:q.items});
+    if(r.error){alert('That did not work. Please try again.');yes.disabled=false;return}
+    if(!r.data)alert('This quote has changed. Please check it again.');
+    publicQuote(token);
+  };
+}
 
 function login(){
   view.innerHTML=`<h2>Quote it. Send it. Get paid.</h2><form id="a" novalidate>
@@ -152,8 +258,29 @@ function login(){
     <label for="w">Password</label><input id="w" type="password" minlength="6" autocomplete="current-password" required>
     <p class="muted" id="msg" role="alert"></p>
     <button class="btn green" value="in">Log in</button>
-    <button class="btn plain" value="up">Create account</button></form>
-    <p class="muted">We store your customers' names, numbers and job details so you can quote and invoice them.</p>`;
+    <button class="btn plain" value="up">Create account</button>
+    <button type="button" class="link" id="forgot">Forgot password?</button></form>
+    <p class="muted">We store your customers' names, numbers and job details so you can quote and invoice them. <a href="#" id="privacy">Privacy</a></p>`;
+  $('#privacy').onclick=e=>{
+    e.preventDefault();
+    view.innerHTML=`<h2>Privacy</h2><div class="card">
+      <p>QuotaPay is a test version.</p>
+      <p><b>What we store:</b> your email, business details, and your customers' names, phone numbers and job details.</p>
+      <p><b>Why:</b> to make your quotes and invoices. We do not sell this information.</p>
+      <p><b>Where:</b> in a Supabase database hosted in the European Union (Ireland).</p>
+      <p><b>Quote links:</b> anyone who has a quote's link can see that quote, your business details and banking details.</p>
+      <p><b>Your choices:</b> you can delete jobs in the app. To see, correct or delete other information, contact the person who invited you to QuotaPay.</p></div>
+      <button class="btn plain" id="back">Back</button>`;
+    $('#back').onclick=login;
+  };
+  if(linkError)$('#msg').textContent='That email link did not work: '+linkError;
+  $('#forgot').onclick=async()=>{
+    const email=$('#e').value.trim();
+    if(!email||!$('#e').checkValidity()){$('#msg').textContent='Type your email above, then tap Forgot password.';return}
+    $('#msg').textContent='Please wait…';
+    const r=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    $('#msg').textContent=r.error?r.error.message:'If that email has an account, a reset link is on its way.';
+  };
   $('#a').onsubmit=async e=>{
     e.preventDefault();
     const creds={email:$('#e').value,password:$('#w').value};
@@ -162,7 +289,7 @@ function login(){
     if(!$('#e').checkValidity()||!creds.email){$('#msg').textContent='Enter a valid email address.';return}
     if(creds.password.length<6){$('#msg').textContent='Your password needs at least 6 characters.';return}
     $('#msg').textContent='Please wait…';
-    const r=up?await db.auth.signUp({...creds,options:{emailRedirectTo:location.href}}):await db.auth.signInWithPassword(creds);
+    const r=up?await db.auth.signUp({...creds,options:{emailRedirectTo:location.origin+location.pathname}}):await db.auth.signInWithPassword(creds);
     if(r.error)$('#msg').textContent=r.error.message;
     else if(up&&r.data.user&&r.data.user.identities&&!r.data.user.identities.length)$('#msg').textContent='This email already has an account (perhaps from K53 Drive). Log in with that password, or use another email.';
     else if(!r.data.session)$('#msg').textContent='Check your email to confirm your account, then log in.';
@@ -173,14 +300,20 @@ function login(){
 async function start(){
   const {data:{session}}=await db.auth.getSession();
   if(!session)return login();
-  const biz=ok(await db.from('quotapay_businesses').select('name').maybeSingle());
+  if(recovering)return newPassword();
+  const biz=ok(await db.from('quotapay_businesses').select('name,phone,bank,logo').maybeSingle());
   data.jobs=ok(await db.from('quotapay_jobs').select('*').order('id',{ascending:false}));
   $('#settingsBtn').hidden=false;
   if(biz){data.biz=biz;home()}else $('#settingsBtn').click();
 }
 
-if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY)view.innerHTML='<p>QuotaPay is not connected to its database yet.</p>';
-else{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);start()}
+if(!window.supabase||typeof SUPABASE_URL==='undefined'||!SUPABASE_URL||!SUPABASE_KEY)view.innerHTML='<p>QuotaPay is not connected to its database yet.</p>';
+else{
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  db.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recovering=true;setTimeout(newPassword)}});
+  const token=new URLSearchParams(location.search).get('q');
+  if(token)publicQuote(token);else start();
+}
 </script>
 </body>
 </html>
