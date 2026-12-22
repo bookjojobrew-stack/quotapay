@@ -54,9 +54,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=n=>'R'+n.toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
 const total=j=>j.items.reduce((s,i)=>s+i.a,0);
 const labels={quoted:'Quote sent',accepted:'Owes you',paid:'Paid'};
-const ref=j=>(j.status==='quoted'?'Quote':'Invoice')+' #'+j.id;
+const ref=j=>(j.status==='quoted'?'Quote':'Invoice')+' #'+j.num;
 const ok=r=>{if(r.error){alert('Could not reach your account: '+r.error.message);throw r.error}return r.data};
-const update=async(j,c)=>{ok(await db.from('quotapay_jobs').update(c).eq('id',j.id));Object.assign(j,c)};
+// Save only if the job still has the status this screen shows, e.g. the customer has not accepted it since.
+const update=async(j,c)=>{
+  const saved=ok(await db.from('quotapay_jobs').update(c).eq('id',j.id).eq('status',j.status).select('id'));
+  if(!saved.length){alert('This job has changed, perhaps your customer accepted it. Your change was not saved.');await start();throw new Error('stale job')}
+  Object.assign(j,c);
+};
 
 const age=j=>Math.floor((Date.now()-new Date(j.date))/day);
 const card=j=>`<button class="card job" data-id="${j.id}">
@@ -81,7 +86,7 @@ function form(job){
   const line='<div class="items"><input class="d" list="work" placeholder="What is the work?" aria-label="Description"><input class="a" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands" aria-label="Amount"></div>';
   const customers=new Map(),prices=new Map();
   [...data.jobs].reverse().forEach(j=>{customers.set(j.customer,j.phone||customers.get(j.customer)||'');j.items.forEach(i=>prices.set(i.d,i.a))});
-  view.innerHTML=`<h2>${job?'Edit quote #'+job.id:'New quote'}</h2><form id="f">
+  view.innerHTML=`<h2>${job?'Edit quote #'+job.num:'New quote'}</h2><form id="f">
     <label for="c">Customer name</label><input id="c" list="people" autocomplete="off" required>
     <label for="p">WhatsApp number (optional)</label><input id="p" type="tel" placeholder="082 123 4567">
     <label>Work and price</label><div id="lines">${line}</div>
@@ -126,9 +131,9 @@ function message(j){
   const pay=(j.link?`\n\nPay here: ${j.link}`:'')+bank;
   const sign=data.biz.phone?`\n${data.biz.phone}`:'';
   const view_=`${location.origin}${location.pathname}?q=${j.token}`;
-  if(j.status==='quoted')return `${who}\n\nHere is your quote #${j.id} from ${from}:\n${lines}\n\nTotal: ${money(total(j))}\n\nView and accept here: ${view_}\nOr reply YES.${sign}`;
-  if(j.status==='accepted')return `${who}\n\nA friendly reminder that invoice #${j.id} from ${from} for ${money(total(j))} is still open.${pay}\n\nThank you!${sign}`;
-  return `${who}\n\nWe received your payment of ${money(total(j))} for invoice #${j.id}. Thank you!\n${from}`;
+  if(j.status==='quoted')return `${who}\n\nHere is your quote #${j.num} from ${from}:\n${lines}\n\nTotal: ${money(total(j))}\n\nView and accept here: ${view_}\nOr reply YES.${sign}`;
+  if(j.status==='accepted')return `${who}\n\nA friendly reminder that invoice #${j.num} from ${from} for ${money(total(j))} is still open.${pay}\n\nThank you!${sign}`;
+  return `${who}\n\nWe received your payment of ${money(total(j))} for invoice #${j.num}. Thank you!\n${from}`;
 }
 
 function whatsapp(j){
