@@ -229,6 +229,48 @@ function newPassword(){
   };
 }
 
+const here=()=>location.origin+location.pathname;
+
+async function socialButtons(){
+  let on;
+  try{on=await (await fetch(SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:SUPABASE_KEY}})).json()}catch(e){return}
+  const box=$('#social');
+  if(!box||!on.external)return;
+  box.innerHTML=(on.external.google?'<button type="button" class="btn plain" id="google">Continue with Google</button>':'')
+    +(on.external.phone?'<button type="button" class="btn plain" id="byphone">Continue with phone number</button>':'')
+    +(on.external.google||on.external.phone?'<p class="muted" style="text-align:center">or use your email</p>':'');
+  const g=$('#google');
+  if(g)g.onclick=async()=>{const r=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:here()}});if(r.error)$('#msg').textContent=r.error.message};
+  const ph=$('#byphone');
+  if(ph)ph.onclick=phoneLogin;
+}
+
+const intl=v=>{let n=v.replace(/[\s()-]/g,'');if(n.startsWith('0'))n='+27'+n.slice(1);return /^\+\d{9,15}$/.test(n)?n:''};
+
+function phoneLogin(){
+  view.innerHTML=`<h2>Continue with phone</h2><form id="ph" novalidate>
+    <label for="num">Cellphone number</label><input id="num" type="tel" autocomplete="tel" placeholder="082 123 4567">
+    <div id="step"></div><p class="muted" id="msg" role="alert"></p>
+    <button class="btn green" id="go">Send me a code</button>
+    <button type="button" class="btn plain" id="back">Back</button></form>`;
+  let sentTo='';
+  $('#back').onclick=()=>login();
+  $('#num').oninput=()=>{sentTo='';$('#step').innerHTML='';$('#go').textContent='Send me a code'};
+  $('#ph').onsubmit=async e=>{
+    e.preventDefault();
+    const phone=intl($('#num').value);
+    if(!phone){$('#msg').textContent='Enter a valid cellphone number.';return}
+    $('#go').disabled=true;$('#msg').textContent='Please wait…';
+    const r=sentTo?await db.auth.verifyOtp({phone:sentTo,token:$('#code').value.trim(),type:'sms'}):await db.auth.signInWithOtp({phone});
+    $('#go').disabled=false;
+    if(r.error){$('#msg').textContent=r.error.message;return}
+    if(sentTo)return start();
+    sentTo=phone;
+    $('#step').innerHTML='<label for="code">Code from the SMS</label><input id="code" inputmode="numeric" autocomplete="one-time-code">';
+    $('#go').textContent='Confirm code';$('#msg').textContent='We sent a code to '+phone+'.';
+  };
+}
+
 async function publicQuote(token){
   const {data:q,error}=await db.rpc('quotapay_view',{t:token});
   if(error||!q){view.innerHTML=`<p>${error?'This quote could not be loaded. Please try again.':'This quote was not found. Ask the business to send it again.'}</p>`;return}
@@ -252,29 +294,32 @@ async function publicQuote(token){
   };
 }
 
-function login(){
-  view.innerHTML=`<h2>Quote it. Send it. Get paid.</h2><form id="a" novalidate>
+function login(up){
+  view.innerHTML=`<h2>${up?'Create your account':'Quote it. Send it. Get paid.'}</h2><div id="social"></div><form id="a" novalidate>
     <label for="e">Email</label><input id="e" type="email" autocomplete="email" required>
-    <label for="w">Password</label><input id="w" type="password" minlength="6" autocomplete="current-password" required>
+    <label for="w">Password</label><input id="w" type="password" minlength="6" autocomplete="${up?'new-password':'current-password'}" required>
+    ${up?'<label for="w2">Type the password again</label><input id="w2" type="password" autocomplete="new-password">':''}
     <p class="muted" id="msg" role="alert"></p>
-    <button class="btn green" value="in">Log in</button>
-    <button class="btn plain" value="up">Create account</button>
-    <button type="button" class="link" id="forgot">Forgot password?</button></form>
+    <button class="btn green">${up?'Create account':'Log in'}</button>
+    <button type="button" class="btn plain" id="swap">${up?'I already have an account':'Create account'}</button>
+    ${up?'':'<button type="button" class="link" id="forgot">Forgot password?</button>'}</form>
     <p class="muted">We store your customers' names, numbers and job details so you can quote and invoice them. <a href="#" id="privacy">Privacy</a></p>`;
   $('#privacy').onclick=e=>{
     e.preventDefault();
     view.innerHTML=`<h2>Privacy</h2><div class="card">
       <p>QuotaPay is a test version.</p>
-      <p><b>What we store:</b> your email, business details, and your customers' names, phone numbers and job details.</p>
+      <p><b>What we store:</b> your email or phone number (and your basic Google profile if you sign in with Google), business details, and your customers' names, phone numbers and job details.</p>
       <p><b>Why:</b> to make your quotes and invoices. We do not sell this information.</p>
       <p><b>Where:</b> in a Supabase database hosted in the European Union (Ireland).</p>
       <p><b>Quote links:</b> anyone who has a quote's link can see that quote, your business details and banking details.</p>
       <p><b>Your choices:</b> you can delete jobs in the app. To see, correct or delete other information, contact the person who invited you to QuotaPay.</p></div>
       <button class="btn plain" id="back">Back</button>`;
-    $('#back').onclick=login;
+    $('#back').onclick=()=>login(up);
   };
   if(linkError)$('#msg').textContent='That email link did not work: '+linkError;
-  $('#forgot').onclick=async()=>{
+  $('#swap').onclick=()=>login(!up);
+  socialButtons();
+  if(!up)$('#forgot').onclick=async()=>{
     const email=$('#e').value.trim();
     if(!email||!$('#e').checkValidity()){$('#msg').textContent='Type your email above, then tap Forgot password.';return}
     $('#msg').textContent='Please wait…';
@@ -284,12 +329,12 @@ function login(){
   $('#a').onsubmit=async e=>{
     e.preventDefault();
     const creds={email:$('#e').value,password:$('#w').value};
-    const up=e.submitter&&e.submitter.value==='up';
     creds.email=creds.email.trim();
     if(!$('#e').checkValidity()||!creds.email){$('#msg').textContent='Enter a valid email address.';return}
     if(creds.password.length<6){$('#msg').textContent='Your password needs at least 6 characters.';return}
+    if(up&&creds.password!==$('#w2').value){$('#msg').textContent='The two passwords do not match.';return}
     $('#msg').textContent='Please wait…';
-    const r=up?await db.auth.signUp({...creds,options:{emailRedirectTo:location.origin+location.pathname}}):await db.auth.signInWithPassword(creds);
+    const r=up?await db.auth.signUp({...creds,options:{emailRedirectTo:here()}}):await db.auth.signInWithPassword(creds);
     if(r.error)$('#msg').textContent=r.error.message;
     else if(up&&r.data.user&&r.data.user.identities&&!r.data.user.identities.length)$('#msg').textContent='This email already has an account (perhaps from K53 Drive). Log in with that password, or use another email.';
     else if(!r.data.session)$('#msg').textContent='Check your email to confirm your account, then log in.';
