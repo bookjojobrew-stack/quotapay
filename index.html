@@ -27,6 +27,9 @@ small,.muted{color:var(--grey);font-size:13px}
 button.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:8px;font:600 16px inherit;font-family:inherit;background:var(--navy);color:#fff;cursor:pointer}
 button.btn.green{background:var(--green)}button.btn.plain{background:#fff;color:var(--navy);border:1px solid var(--line)}
 #msg{min-height:1em}.logo{max-width:120px;max-height:80px;display:block;margin-bottom:8px}
+a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:14px;margin-top:8px;font-weight:600;background:#fff;color:var(--navy);border:1px solid var(--line)}
+.warn{background:#FFF0CF;border-radius:10px;padding:10px 12px;font-size:14px}
+select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;color:inherit;background:#fff}
 button.link{background:none;border:0;color:var(--grey);font:inherit;cursor:pointer}
 label{display:block;font-size:13px;color:var(--grey);margin:10px 0 4px}
 input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;color:inherit;background:#fff}
@@ -85,10 +88,12 @@ function home(){
     <div class="card"><small>Received</small><b style="color:var(--green)">${money(got)}</b></div></div>
     ${costed.length?`<div class="card"><div class="row"><span>Profit on ${costed.length} paid job(s) with costs</span><b>${money(costed.reduce((t,j)=>t+profit(j),0))}</b></div></div>`:''}
     <button class="btn green" id="new">+ New quote</button>
+    <button class="btn plain" id="scan">Scan a receipt or invoice</button>
     ${late.length?`<h2 style="margin-top:20px">Overdue (${late.length})</h2>${late.map(card).join('')}`:''}
     <h2 style="margin-top:20px">All jobs</h2>
     ${data.jobs.map(card).join('')||'<p class="muted">No jobs yet.</p>'}`;
   $('#new').onclick=()=>form();
+  $('#scan').onclick=()=>scan();
   view.querySelectorAll('.job').forEach(b=>b.onclick=()=>detail(+b.dataset.id));
 }
 
@@ -141,9 +146,9 @@ function message(j){
   const lines=j.items.map(i=>`• ${i.d}: ${money(i.a)}`).join('\n');
   const who=`Hi ${j.customer},`, from=data.biz.name;
   const bank=data.biz.bank?`\n\nBank transfer:\n${data.biz.bank}\nReference: ${ref(j)}`:'';
-  const pay=(j.link?`\n\nPay here: ${j.link}`:'')+bank;
   const sign=data.biz.phone?`\n${data.biz.phone}`:'';
   const view_=`${location.origin}${location.pathname}?q=${j.token}`;
+  const pay=`\n\nView your invoice and pay here: ${view_}`+bank;
   if(j.status==='quoted')return `${who}\n\nHere is your quote #${j.num} from ${from}:\n${lines}\n\nTotal: ${money(total(j))}\n\n${+j.deposit?`Deposit to start: ${money(+j.deposit)}\n`:''}View and accept here: ${view_}\nOr reply YES.${sign}`;
   const dep=cents(Math.min(+j.deposit||0,total(j))-received(j));
   if(j.status==='accepted'&&dep>0)return `${who}\n\nThank you for accepting. Please pay the deposit of ${money(dep)} on invoice #${j.num} from ${from} so that we can start.${pay}\n\nThank you!${sign}`;
@@ -171,10 +176,11 @@ function detail(id){
     <div class="row"><span>Total</span><span class="total">${money(total(j))}</span></div>
     ${+j.deposit&&j.status!=='paid'?`<div class="row"><span>Deposit to start</span><span>${money(+j.deposit)}</span></div>`:''}
     ${add(j.payments)?`<div class="row"><span>Received</span><span>${money(add(j.payments))}</span></div><div class="row"><b>Still to pay</b><b>${money(owing(j))}</b></div>`:''}
+    ${(j.payments||[]).some(p=>p.test)?'<p class="warn">Includes a test payment. No real money was received for it.</p>':''}
     ${data.biz.bank&&j.status!=='paid'?`<p><small>Banking details</small><br><span style="white-space:pre-line">${esc(data.biz.bank)}</span><br><small>Reference: ${ref(j)}</small></p>`:''}</div>
     <div class="noprint">
     ${j.status==='accepted'?`<label for="amt">Payment received (deposit or part)</label><input id="amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands"><button class="btn plain" id="record">Record payment</button>`:''}
-    ${j.status==='accepted'?`<label for="l">Payment link (paste from your payment provider)</label><input id="l" type="url" placeholder="https://" value="${esc(j.link)}">`:''}
+    ${j.status==='accepted'?`<label for="l">Payment link from Yoco or another provider (optional)</label><input id="l" type="url" placeholder="https://" value="${esc(j.link)}">`:''}
     <button class="btn" id="send">${send}</button>
     ${j.status==='quoted'?'<button class="btn green" id="next">Customer accepted</button>':''}
     ${j.status==='accepted'?'<button class="btn green" id="next">Mark as paid</button>':''}
@@ -186,8 +192,10 @@ function detail(id){
       <div class="items" style="margin-top:8px"><input id="cd" list="kinds" placeholder="Materials, transport, helper" aria-label="Cost"><input id="ca" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands" aria-label="Cost amount"></div>
       <datalist id="kinds"><option value="Materials"><option value="Transport"><option value="Helper"></datalist>
       <button class="btn plain" id="addcost">Add cost</button>
+      <button class="btn plain" id="scancost">Scan a receipt or invoice</button>
       ${(j.costs||[]).length?`<div class="row" style="margin-top:8px"><b>${profit(j)<0?'Loss':'Profit'} on this job</b><b>${money(Math.abs(profit(j)))}</b></div>`:''}</div>
     <button class="link" id="del">Delete this job</button></div>`;
+  $('#scancost').onclick=()=>scan(id);
   $('#addcost').onclick=async()=>{
     const d=$('#cd').value.trim(),a=cents(parseFloat($('#ca').value));
     if(!d||!(a>0)){alert('Enter what the cost was and the amount.');return}
@@ -223,6 +231,77 @@ function detail(id){
   $('#del').onclick=async()=>{if(confirm('Delete this job?')){ok(await db.from('quotapay_jobs').delete().eq('id',id));data.jobs=data.jobs.filter(x=>x.id!==id);home()}};
 }
 
+// Reads the shop name and total from the text on a slip. The user always checks both before saving.
+function readSlip(text){
+  const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const amounts=l=>[...l.matchAll(/(?<![\d.,])(\d{1,3}(?:[ ,]\d{3})+|\d+)\s?[.,]\s?(\d{2})(?!\d)/g)].map(m=>+(m[1].replace(/[ ,]/g,'')+'.'+m[2]));
+  const skip=/sub.?total|vat|tax|change|cash|tender|saving|discount|rounding|excl/i;
+  let best=0;
+  for(const want of [/(amount|balance|total)\s*(now\s*)?due|grand\s*total|total\s*(incl|to pay)/i,/t[o0]ta[l1i]/i]){
+    lines.forEach((l,i)=>{
+      if(!want.test(l)||/sub.?t[o0]tal/i.test(l)||/total\s*(vat|tax|excl|saving|discount|items)/i.test(l))return;
+      const found=amounts(l),next=found.length?found:amounts(lines[i+1]||'');
+      if(next.length)best=Math.max(best,next[next.length-1]);
+    });
+    if(best)break;
+  }
+  if(!best)best=Math.max(0,...lines.filter(l=>!skip.test(l)).flatMap(amounts));
+  const shop=lines.find(l=>(l.match(/[a-z]/gi)||[]).length>=4&&!/^(tax|vat|invoice|receipt|date|tel|slip)\b/i.test(l))||'';
+  return {shop:shop.replace(/[^\p{L}\p{N}&'. -]/gu,'').trim().slice(0,60),amount:best};
+}
+
+const loadReader=()=>window.Tesseract?Promise.resolve():new Promise((done,fail)=>{
+  const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';t.onload=done;t.onerror=()=>{t.remove();fail(new Error('offline'))};document.head.append(t);
+});
+
+function scan(jobId){
+  if(!data.jobs.length){alert('Create a quote first, so that the cost has a job to go to.');return}
+  const back=()=>jobId?detail(jobId):home();
+  view.innerHTML=`<h2>Scan a receipt or invoice</h2>
+    <p class="muted">Take a clear photo of a slip or supplier invoice. It is read on this phone. The picture is not uploaded or kept, so keep the original.</p>
+    <label for="pic">Photo</label><input id="pic" type="file" accept="image/*">
+    <p class="muted" id="msg" role="status"></p>
+    <img id="shot" alt="Your photo" hidden style="max-width:100%;max-height:320px;border-radius:10px">
+    <form id="sf" hidden><label for="sd">Bought from</label><input id="sd" maxlength="80">
+      <label for="sa">Total paid</label><input id="sa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands">
+      <label for="sj">For which job?</label><select id="sj">${data.jobs.map(j=>`<option value="${j.id}"${j.id===jobId?' selected':''}>#${j.num} ${esc(j.customer)}: ${esc(j.items[0].d)}</option>`).join('')}</select>
+      <button class="btn green">Save as a job cost</button></form>
+    <button class="btn plain" id="back">Back</button>`;
+  $('#back').onclick=back;
+  let turn=0;
+  $('#pic').onchange=async()=>{
+    const f=$('#pic').files[0],mine=++turn,here_=$('#pic');if(!f)return;
+    const still=()=>mine===turn&&here_.isConnected;
+    $('#msg').textContent='Reading… the first time takes longer.';$('#sf').hidden=true;
+    let worker;
+    try{
+      const img=await createImageBitmap(f),k=Math.min(1,2000/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.drawImage(img,0,0,c.width,c.height);
+      if(!still())return;
+      $('#shot').src=c.toDataURL('image/jpeg',.7);$('#shot').hidden=false;
+      await loadReader();
+      worker=await Tesseract.createWorker('eng');
+      const {data:{text}}=await worker.recognize(c);
+      if(!still())return;
+      const got=readSlip(text);
+      $('#sd').value=got.shop;$('#sa').value=got.amount?got.amount.toFixed(2):'';
+      $('#msg').textContent=got.amount?'Please check the shop and total before saving.':'I could not find the total. Please type it in.';
+    }catch(e){
+      if(!still())return;
+      $('#sd').value='';$('#sa').value='';
+      $('#msg').textContent='That photo could not be read. Type the details in, or try another photo.';
+    }finally{if(worker)worker.terminate();if(still())$('#sf').hidden=false}
+  };
+  $('#sf').onsubmit=async e=>{
+    e.preventDefault();
+    const d=$('#sd').value.trim(),a=cents(parseFloat($('#sa').value)),j=data.jobs.find(x=>x.id===+$('#sj').value);
+    if(!d||!(a>0)){$('#msg').textContent='Enter where you bought it and the total.';return}
+    e.submitter&&(e.submitter.disabled=true);
+    await update(j,{costs:[...(j.costs||[]),{d,a}]});detail(j.id);
+  };
+}
+
 const shrink=file=>new Promise((done,fail)=>{
   const img=new Image(),url=URL.createObjectURL(file);
   img.onload=()=>{
@@ -244,7 +323,32 @@ $('#settingsBtn').onclick=()=>{
     <button type="button" class="link" id="nologo">Remove logo</button>
     <p class="muted" id="msg" role="alert"></p>
     <button class="btn green" id="save">Save</button>
+    <div class="card" style="margin-top:20px"><b>Online payments with PayFast</b>
+      <p class="muted">Customers pay by card, Instant EFT, Capitec Pay, SnapScan and more. The money goes to your own PayFast account, not to QuotaPay. PayFast charges you a fee per payment.</p>
+      <p id="pfs" class="muted" role="status">Checking…</p>
+      <form id="pf" autocomplete="off"><label for="pm">Merchant ID</label><input id="pm" inputmode="numeric">
+      <label for="pk">Merchant Key</label><input id="pk" autocomplete="off">
+      <label for="pp">Salt passphrase (set this in PayFast's settings first)</label><input id="pp" type="password" autocomplete="new-password">
+      <label for="pl">Mode</label><select id="pl"><option value="test">Test: no real money</option><option value="live">Live: real payments</option></select>
+      <button class="btn green">Connect PayFast</button></form>
+      <button class="link" id="pfoff" hidden>Disconnect PayFast</button></div>
     <button class="btn plain" id="out">Log out</button>`;
+  const pfShow=async()=>{
+    const r=await db.rpc('quotapay_payfast_status');
+    if(!$('#pfs'))return;
+    $('#pfoff').hidden=!r.data;
+    $('#pfs').textContent=r.error?'Could not check PayFast.':r.data?`Connected to merchant ${r.data.merchant_id} in ${r.data.live?'live':'TEST'} mode.${r.data.live?'':' Do not send test invoices to real customers.'}`:'Not connected.';
+  };
+  pfShow();
+  $('#pf').onsubmit=async e=>{
+    e.preventDefault();
+    const mid=$('#pm').value.trim(),mkey=$('#pk').value.trim(),pass=$('#pp').value.trim();
+    if(!/^\d{5,12}$/.test(mid)||mkey.length<5||!pass){$('#pfs').textContent='Fill in the Merchant ID, Merchant Key and passphrase from PayFast.';return}
+    const r=await db.rpc('quotapay_payfast_save',{mid,mkey,pass,is_live:$('#pl').value==='live'});
+    if(r.error){$('#pfs').textContent='That could not be saved. Check the details.';return}
+    $('#pf').reset();pfShow();
+  };
+  $('#pfoff').onclick=async()=>{if(confirm('Stop taking online payments?')){ok(await db.rpc('quotapay_payfast_save',{mid:'',mkey:'',pass:'',is_live:false}));pfShow()}};
   const show=()=>{$('#pre').hidden=$('#nologo').hidden=!logo;if(logo)$('#pre').src=logo};
   show();
   $('#lg').onchange=async()=>{
@@ -317,20 +421,28 @@ function phoneLogin(){
   };
 }
 
-async function publicQuote(token){
+async function publicQuote(token,waitFor){
   const {data:q,error}=await db.rpc('quotapay_view',{t:token});
   if(error||!q){view.innerHTML=`<p>${error?'This quote could not be loaded. Please try again.':'This quote was not found. Ask the business to send it again.'}</p>`;return}
-  const sum=q.items.reduce((t,i)=>t+i.a,0),paid=q.status==='paid';
-  view.innerHTML=`<div class="card">
+  const sum=add(q.items),got=+q.received,left=Math.max(0,cents(sum-got)),paid=q.status==='paid';
+  const dep=Math.max(0,cents(Math.min(+q.deposit,sum)-got));
+  const link=/^https:\/\//.test(q.link||'')?q.link:'';
+  view.innerHTML=`${waitFor!==undefined?`<p class="warn" id="wait" role="status">${got>waitFor?'Payment received. Thank you!':'Checking your payment. This can take a minute…'}</p>`:''}
+    <div class="card">
     ${q.biz.logo?`<img class="logo" src="${esc(q.biz.logo)}" alt="">`:''}
-    <b>${esc(q.biz.name)}</b><br><small>${esc(q.biz.phone)}</small>
+    <div class="row"><b>${esc(q.biz.name)}</b><span class="tag ${q.status}">${{quoted:'Quote',accepted:'To pay',paid:'Paid'}[q.status]}</span></div><small>${esc(q.biz.phone)}</small>
     <h2>${q.status==='quoted'?'Quote':'Invoice'} #${q.id}</h2><p>For ${esc(q.customer)}</p>
     ${q.items.map(i=>`<div class="row"><span>${esc(i.d)}</span><span>${money(i.a)}</span></div>`).join('')}
     <div class="row"><span>Total</span><span class="total">${money(sum)}</span></div>
     ${+q.deposit&&!paid?`<div class="row"><span>Deposit to start</span><span>${money(+q.deposit)}</span></div>`:''}
-    ${+q.received&&!paid?`<div class="row"><span>Received</span><span>${money(+q.received)}</span></div><div class="row"><b>Still to pay</b><b>${money(Math.max(0,sum-q.received))}</b></div>`:''}
-    ${q.biz.bank&&!paid?`<p><small>Banking details</small><br><span style="white-space:pre-line">${esc(q.biz.bank)}</span><br><small>Reference: Invoice #${q.id}</small></p>`:''}</div>
-    ${q.status==='quoted'?'<button class="btn green" id="yes">Accept quote</button>':`<p>${paid?'This invoice has been paid. Thank you!':'You have accepted this quote.'}</p>`}`;
+    ${got&&!paid?`<div class="row"><span>Received</span><span>${money(got)}</span></div><div class="row"><b>Still to pay</b><b>${money(left)}</b></div>`:''}</div>
+    <div class="noprint">
+    ${q.status==='quoted'?'<button class="btn green" id="yes">Accept quote</button>':''}
+    ${paid?'<p>This invoice has been paid. Thank you!</p>':''}
+    ${q.status==='accepted'?`${dep&&dep<left?`<button class="btn green" data-pay="deposit">Pay deposit ${money(dep)}</button><button class="btn plain" data-pay="full">Pay full amount ${money(left)}</button>`:`<button class="btn green" data-pay="full">Pay ${money(left)}</button>`}`:''}
+    <div id="ways"></div>
+    <button class="btn plain" id="print">Print or save as PDF</button></div>`;
+  $('#print').onclick=()=>window.print();
   const yes=$('#yes');
   if(yes)yes.onclick=async()=>{
     if(!confirm('Accept this quote for '+money(sum)+'?'))return;
@@ -340,6 +452,59 @@ async function publicQuote(token){
     if(!r.data)alert('This quote has changed. Please check it again.');
     publicQuote(token);
   };
+  view.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payWays(q,token,b.dataset.pay,b.dataset.pay==='deposit'?dep:left,link));
+  return got;
+}
+
+function payWays(q,token,part,amount,link){
+  let tel=q.biz.phone.replace(/\D/g,'');if(tel.startsWith('0'))tel='27'+tel.slice(1);
+  const told=`Hi ${q.biz.name}, I have paid ${money(amount)} by bank transfer for invoice #${q.id}.`;
+  const online=q.online&&amount>=5;
+  $('#ways').innerHTML=`<h2 style="margin-top:20px">How would you like to pay ${money(amount)}?</h2>
+    ${online?`<div class="card"><b>Pay online</b><p class="muted">Card, Instant EFT, Capitec Pay, SnapScan and other options this business accepts. You choose on PayFast's secure page.</p>
+      ${q.online==='test'?'<p class="warn">Test mode: no real money will be paid.</p>':''}
+      <button class="btn green" id="online">Continue to PayFast</button></div>`:''}
+    ${link?`<div class="card"><b>Pay with the business's payment link</b><p class="muted">Check that the amount is ${money(amount)}.</p><a class="btn" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open payment link</a></div>`:''}
+    ${q.biz.bank?`<div class="card"><b>Bank transfer (EFT)</b><p style="white-space:pre-line">${esc(q.biz.bank)}</p>
+      <div class="row"><span>Amount</span><b>${money(amount)}</b></div><div class="row"><span>Reference</span><b>Invoice #${q.id}</b></div>
+      <button class="btn plain" id="copy">Copy banking details</button>
+      ${tel?`<a class="btn" href="https://wa.me/${tel}?text=${encodeURIComponent(told)}" target="_blank" rel="noopener noreferrer">Tell them I have paid</a>`:''}
+      <p class="muted">The business marks this invoice as paid once the money arrives.</p></div>`:''}
+    ${!online&&!link&&!q.biz.bank?`<div class="card"><p>This business has not added payment details yet. Please contact them${q.biz.phone?' on '+esc(q.biz.phone):''}.</p></div>`:''}
+    <p class="muted" id="paymsg" role="alert"></p>`;
+  $('#ways').scrollIntoView({behavior:'smooth'});
+  const copy=$('#copy');
+  if(copy)copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(`${q.biz.bank}\nAmount: ${money(amount)}\nReference: Invoice #${q.id}`);copy.textContent='Copied'}
+    catch(e){copy.textContent='Press and hold the details to copy them'}
+  };
+  const go=$('#online');
+  if(go)go.onclick=async()=>{
+    go.disabled=true;$('#paymsg').textContent='Opening PayFast…';
+    try{
+      const r=await (await fetch(SUPABASE_URL+'/functions/v1/quotapay-pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,part})})).json();
+      if(r.error)throw new Error(r.error);
+      if(!/^https:\/\/(www|sandbox)\.payfast\.co\.za\//.test(r.action))throw new Error('Payment could not be started.');
+      try{sessionStorage.setItem('paid-'+token,q.received)}catch(e){}
+      const f=document.createElement('form');f.method='post';f.action=r.action;
+      r.fields.forEach(([k,v])=>{const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.append(i)});
+      document.body.append(f);f.submit();
+    }catch(e){$('#paymsg').textContent=e instanceof TypeError?'No connection. Please try again.':e.message;go.disabled=false}
+  };
+}
+
+// Back from PayFast: PayFast tells our server separately, so look again until the payment shows.
+async function afterPaying(token){
+  let before=0;
+  try{before=+sessionStorage.getItem('paid-'+token)||0}catch(e){}
+  history.replaceState(null,'',here()+'?q='+token);
+  for(let i=0;i<12;i++){
+    const got=await publicQuote(token,before);
+    if(got===undefined||got>before)return;
+    await new Promise(r=>setTimeout(r,5000));
+    if($('#ways')&&$('#ways').innerHTML)return;
+  }
+  const w=$('#wait');if(w)w.textContent='We have not had confirmation yet. If you completed the payment, do not pay again: check back later or ask the business.';
 }
 
 function login(up){
@@ -360,6 +525,8 @@ function login(up){
       <p><b>Why:</b> to make your quotes and invoices. We do not sell this information.</p>
       <p><b>Where:</b> in a Supabase database hosted in the European Union (Ireland).</p>
       <p><b>Quote links:</b> anyone who has a quote's link can see that quote, your business details and banking details.</p>
+      <p><b>Online payments:</b> PayFast handles these. We never see card details. We store your PayFast merchant details and which payments arrived.</p>
+      <p><b>Scanned slips:</b> read on your device. We store only the shop and total you save.</p>
       <p><b>Your choices:</b> you can delete jobs in the app. To see, correct or delete other information, contact the person who invited you to QuotaPay.</p></div>
       <button class="btn plain" id="back">Back</button>`;
     $('#back').onclick=()=>login(up);
@@ -405,7 +572,7 @@ else{
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   db.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recovering=true;setTimeout(newPassword)}});
   const token=new URLSearchParams(location.search).get('q');
-  if(token)publicQuote(token);else start();
+  if(token)new URLSearchParams(location.search).has('paid')?afterPaying(token):publicQuote(token);else start();
 }
 </script>
 </body>
