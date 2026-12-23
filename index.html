@@ -61,7 +61,8 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 .bars button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
 .bars i{display:block;width:24px;background:var(--green);border-radius:4px 4px 0 0}.bars button:hover i,.bars button:focus-visible i{background:#076B42}
 .names{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;font-size:13px;color:var(--grey);margin-top:4px}
-#camera{background:#000;border-radius:14px;overflow:hidden;margin-top:12px}#camera video{display:block;width:100%;max-height:62vh;object-fit:contain}#camera .btn{border-radius:0;margin:0}#camera{position:relative}#camera canvas{position:absolute;left:0;top:0;width:100%;max-height:62vh;object-fit:contain;pointer-events:none}#hint{color:#fff;text-align:center;font-weight:600;padding:12px;margin:0;min-height:48px}
+#camera{background:#000;border-radius:14px;overflow:hidden;margin-top:12px}#camera video{display:block;width:100%;max-height:62vh;object-fit:contain}#camera .btn{border-radius:0;margin:0}#camera{position:relative}#camera canvas{position:absolute;left:0;top:0;width:100%;max-height:62vh;object-fit:contain;pointer-events:none}#hint{color:#fff;text-align:center;font-weight:600;padding:12px;margin:0;min-height:48px}#ready{height:6px;background:#2b3a52}#ready i{display:block;height:100%;width:0;background:#19C37D}
+.auto{display:flex;align-items:center;gap:10px;color:#fff;font-size:15px;margin:0;padding:6px 14px 14px}.auto input{width:22px;height:22px;margin:0;padding:0;accent-color:#19C37D}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chips button{border:1px solid var(--line);background:#fff;color:inherit;border-radius:20px;padding:10px 16px;font:inherit;font-size:15px;cursor:pointer}.chips .on{background:var(--navy);color:#fff}
 /* log in and sign up */
 .auth{background:var(--navy)}.auth header{justify-content:center;padding:36px 0 22px}
@@ -662,6 +663,21 @@ function findPaper(pic,W,H){
   if(Math.min(side(0,1),side(1,2),side(2,3),side(3,0))<Math.min(w,h)*.15)return null;
   return q.map(v=>[(v[0]+.5)/k,(v[1]+.5)/k]);
 }
+// How crisp the writing is, measured on a few small patches of the sheet at full size. Blur gives a low number.
+const patch=document.createElement('canvas');patch.width=patch.height=128;
+function crispness(pic,q){
+  const x=patch.getContext('2d',{willReadFrequently:true}),at=(u,v)=>[0,1].map(i=>(q[0][i]*(1-u)+q[1][i]*u)*(1-v)+(q[3][i]*(1-u)+q[2][i]*u)*v);
+  let best=0;
+  for(const [u,v] of [[.3,.2],[.35,.4],[.5,.55],[.65,.75]]){
+    const [cx,cy]=at(u,v);x.drawImage(pic,cx-64,cy-64,128,128,0,0,128,128);
+    const d=x.getImageData(0,0,128,128).data;let t=0,tt=0,n=0;
+    for(let b=1;b<127;b++)for(let a=1;a<127;a++){
+      const o=(b*128+a)*4+1,l=4*d[o]-d[o-4]-d[o+4]-d[o-512]-d[o+512];t+=l;tt+=l*l;n++;
+    }
+    best=Math.max(best,tt/n-(t/n)**2);
+  }
+  return best;
+}
 // Cuts the sheet out of the picture as a flat page. Without corners it uses the whole picture.
 function flatten(from,q){
   const W=from.width,H=from.height,c=document.createElement('canvas'),len=(a,b)=>Math.hypot(q[a][0]-q[b][0],q[a][1]-q[b][1]);
@@ -701,16 +717,18 @@ const kinds={receipt:'Scanned receipts',invoice:'Scanned invoices',sent:'Receipt
 function scan(kind,jobId){
   const got=kind==='received',back=()=>jobId?detail(jobId):docs(kind);
   view.innerHTML=`<h2>${got?'Add a receipt you received':kind==='invoice'?'Scan an invoice':'Scan a receipt'}</h2>
-    <p class="muted">${got?'Choose a picture or PDF that someone sent you.':'Put it on a darker surface and hold your phone above it. It scans by itself.'} The app reads the details for you to check.</p>
+    <p class="muted">${got?'Choose a picture or PDF that someone sent you.':'Put it on a darker surface and hold your phone above it. It waits until the slip is still and in focus.'} The app reads the details for you to check.</p>
     ${got?'':'<button class="btn green" id="opencam">Open scanner</button>'}
     <button class="btn ${got?'green':'plain'}" id="openfile">${got?'Choose a picture or PDF':'Choose from my gallery'}</button>
-    <div id="camera" hidden><video id="vid" playsinline muted autoplay></video><canvas id="edges" aria-hidden="true"></canvas><p id="hint" role="status"></p><button class="btn green" id="snap">Scan now</button></div>
+    <div id="camera" hidden><video id="vid" playsinline muted autoplay></video><canvas id="edges" aria-hidden="true"></canvas><p id="hint" role="status"></p><div id="ready"><i></i></div><button class="btn green" id="snap">Scan now</button>
+      <label class="auto"><input type="checkbox" id="auto"> Scan by itself when ready</label></div>
     <button class="btn plain" id="native" hidden>Use my phone's camera app</button>
     <input id="cam" type="file" accept="image/*" capture="environment" hidden>
     <input id="file" type="file" accept="image/*,application/pdf" hidden>
     <p class="muted" id="msg" role="status"></p>
     <img id="shot" alt="Your scan" hidden style="max-width:100%;max-height:320px;border-radius:10px;border:1px solid var(--line)">
     <button class="link" id="whole" hidden style="text-decoration:underline;padding:8px 0">Cut off something? Use the whole picture</button>
+    <div id="review" hidden><button class="btn green" id="use">Use this scan</button><button class="btn plain" id="retake">Retake</button></div>
     <form id="sf" hidden>
       <label for="sk">Save in</label><select id="sk">${['receipt','invoice','received'].map(k=>`<option value="${k}"${k===kind?' selected':''}>${kinds[k]}</option>`).join('')}</select>
       <label for="sd">From (shop or business)</label><input id="sd" maxlength="80">
@@ -722,19 +740,19 @@ function scan(kind,jobId){
     <button class="btn plain" id="back">Back</button>`;
   $('#back').onclick=back;
   const form=$('#sf'),msg=$('#msg');
-  let turn=0,picked=null;
+  let turn=0,picked=null,again=null;
+  const starters=on=>{if($('#opencam'))$('#opencam').hidden=!on;$('#openfile').hidden=!on};
+  const clear=()=>{turn++;picked=null;form.hidden=$('#shot').hidden=$('#whole').hidden=$('#review').hidden=true;$('#sd').value=$('#sa').value=$('#dt').value='';msg.textContent=''};
   const read=async(f,whole)=>{
     if(!f)return;
+    clear();
     const mine=++turn,still=()=>mine===turn&&form.isConnected;
-    picked=null;form.hidden=true;$('#shot').hidden=$('#whole').hidden=true;
-    $('#sd').value=$('#sa').value=$('#dt').value='';
     if(f.type==='application/pdf'){
       if(f.size>6e6){msg.textContent='That PDF is too big. The limit is 6 MB.';return}
       picked={blob:f,type:'application/pdf',end:'.pdf'};form.hidden=false;
       msg.textContent='PDF added. Please type in the details.';return;
     }
-    msg.textContent='Reading… the first time takes longer.';
-    let worker;
+    msg.textContent='Straightening the page…';
     try{
       let full=f;
       if(!(f instanceof HTMLCanvasElement)){
@@ -749,6 +767,17 @@ function scan(kind,jobId){
       picked={blob,type:'image/jpeg',end:'.jpg'};
       $('#shot').src=c.toDataURL('image/jpeg',.7);$('#shot').hidden=false;
       $('#whole').hidden=!edges;$('#whole').onclick=()=>read(full,true);
+      $('#review').hidden=$('#use').hidden=false;starters(false);
+      msg.textContent='Can you read everything clearly? If not, retake it.';
+      $('#use').onclick=()=>understand(c,still);
+      $('#shot').scrollIntoView({block:'center'});
+    }catch(e){if(still()){starters(true);msg.textContent='That picture could not be opened. Please try another one.'}}
+  };
+  const understand=async(c,still)=>{
+    let worker;
+    $('#use').hidden=$('#whole').hidden=true;
+    msg.textContent='Reading… the first time takes longer.';
+    try{
       await loadReader();
       worker=await Tesseract.createWorker('eng');
       const {data:{text}}=await worker.recognize(c);
@@ -758,21 +787,22 @@ function scan(kind,jobId){
       const missing=[!r.shop&&'shop',!r.amount&&'total',!r.date&&'date'].filter(Boolean);
       msg.textContent=missing.length?`I could not find the ${missing.join(' or the ')}. Please fill that in and check the rest.`:'Please check the shop, total and date before saving.';
     }catch(e){
-      if(still())msg.textContent=picked?'I could not read that. Type the details in, or scan it again.':'That picture could not be opened. Please try another one.';
-    }finally{if(worker)worker.terminate();if(still())form.hidden=!picked}
+      if(still())msg.textContent='I could not read that. Type the details in, or retake it.';
+    }finally{if(worker)worker.terminate();if(still())form.hidden=false}
   };
-  const chosen=e=>{const f=e.target.files[0];e.target.value='';closeCamera();return read(f)};
+  const chosen=e=>{const f=e.target.files[0],box=e.target;box.value='';if(!f)return;closeCamera();again=()=>box.click();$('#retake').textContent=box.id==='cam'?'Retake':'Choose another picture';return read(f)};
+  $('#retake').onclick=()=>again();
   $('#cam').onchange=chosen;
   $('#file').onchange=chosen;
   $('#openfile').onclick=()=>$('#file').click();
-  const closeCamera=()=>{stopCamera();$('#camera').hidden=true;if($('#opencam'))$('#opencam').hidden=false};
+  const closeCamera=()=>{stopCamera();$('#camera').hidden=true;starters(true)};
   const openCamera=async()=>{
-    const b=$('#opencam');b.disabled=true;msg.textContent='If your phone asks, allow the camera.';
+    const b=$('#opencam');clear();starters(true);b.disabled=true;msg.textContent='If your phone asks, allow the camera.';
     try{
       const live=await askCamera();
       if(!form.isConnected){live.getTracks().forEach(t=>t.stop());return}
       stopCamera();stream=live;
-      const v=$('#vid');v.srcObject=live;$('#camera').hidden=false;b.hidden=true;b.textContent='Scan again';msg.textContent='';
+      const v=$('#vid');v.srcObject=live;$('#camera').hidden=false;b.hidden=true;msg.textContent='';$('#camera').scrollIntoView({block:'nearest'});
       live.getVideoTracks()[0].onended=()=>{if(form.isConnected)closeCamera()};
       await v.play().catch(()=>{});watch(live);
     }catch(e){if(form.isConnected){msg.textContent=blocked(e,'Camera');$('#native').hidden=false}}
@@ -783,30 +813,49 @@ function scan(kind,jobId){
     const v=$('#vid');if(!v.videoWidth){$('#hint').textContent='The camera is still starting. Try again.';return}
     const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
     closeCamera();if(navigator.vibrate)navigator.vibrate(60);
+    again=openCamera;$('#retake').textContent='Retake';
     return read(c);
   };
   $('#snap').onclick=capture;
-  // Looks for the slip several times a second. Once its corners stay still, it scans.
+  const auto=$('#auto');
+  try{auto.checked=localStorage.getItem('quotapay-auto')!=='off'}catch(e){auto.checked=true}
+  auto.onchange=()=>{try{localStorage.setItem('quotapay-auto',auto.checked?'on':'off')}catch(e){}};
+  // Looks for the slip several times a second. It scans only after the whole slip has been
+  // big enough, still and in focus for two seconds without a break.
+  const HOLD=2000;
   const watch=async live=>{
-    let last=null,steady=0,lost=Date.now();
+    const opened=Date.now();
+    let last=null,start=null,since=0,peak=0,lost=Date.now();
     while(stream===live&&form.isConnected){
-      const v=$('#vid'),o=$('#edges');
+      const v=$('#vid'),o=$('#edges'),now=Date.now();
       if(v.videoWidth){
-        const q=findPaper(v,v.videoWidth,v.videoHeight),size=Math.max(v.videoWidth,v.videoHeight);
-        if(o.width!==v.videoWidth||o.height!==v.videoHeight){o.width=v.videoWidth;o.height=v.videoHeight}
-        const x=o.getContext('2d');x.clearRect(0,0,o.width,o.height);
+        const W=v.videoWidth,H=v.videoHeight,size=Math.max(W,H),q=findPaper(v,W,H);
+        const near=(a,b,by)=>a.every((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])<size*by);
+        if(o.width!==W||o.height!==H){o.width=W;o.height=H}
+        const x=o.getContext('2d');x.clearRect(0,0,W,H);
+        let say='',good=false;
         if(q){
-          lost=Date.now();
-          steady=last&&q.every((p,i)=>Math.hypot(p[0]-last[i][0],p[1]-last[i][1])<size*.02)?steady+1:0;
+          lost=now;
+          const area=Math.abs(q.reduce((t,p,i)=>{const n=q[(i+1)%4];return t+p[0]*n[1]-n[0]*p[1]},0))/2/(W*H),edge=size*.012;
+          const crisp=crispness(v,q);
+          if(!last||!near(q,last,.015)||!start||!near(q,start,.03)){start=q;since=now;peak=0}
+          peak=Math.max(peak,crisp);
+          if(q.some(p=>p[0]<edge||p[1]<edge||p[0]>W-edge||p[1]>H-edge))say='Move back so the whole slip fits';
+          else if(area<.18&&Math.max(...[0,1].map(i=>(Math.max(...q.map(p=>p[i]))-Math.min(...q.map(p=>p[i])))/(i?H:W)))<.7)say='Move closer';
+          else if(crisp<60||crisp<peak*.7)say='Focusing… hold still';
+          else good=true;
+          if(!good)since=now;
           x.beginPath();q.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();
-          x.fillStyle='rgba(25,195,125,.22)';x.fill();x.lineWidth=size/160;x.lineJoin='round';x.strokeStyle='#19C37D';x.stroke();
-          $('#hint').textContent='Found it. Hold still…';
-          if(steady>=5)return capture();
+          x.fillStyle=good?'rgba(25,195,125,.2)':'rgba(255,190,60,.14)';x.fill();x.lineWidth=size/160;x.lineJoin='round';x.strokeStyle=good?'#19C37D':'#FFBE3C';x.stroke();
+          if(good)say=auto.checked?(now-since<400?'Hold still…':`Hold still… ${Math.max(1,Math.ceil((HOLD-(now-since))/1000))}`):'Ready. Tap Scan now';
         }else{
-          steady=0;
-          $('#hint').textContent=Date.now()-lost>6000?'I cannot see the edges. Try a darker surface, or tap Scan now.':'Point at the whole slip';
+          start=null;since=now;
+          say=now-lost>6000?'I cannot see the edges. Try a darker surface, or tap Scan now.':'Point at the whole slip';
         }
         last=q;
+        $('#hint').textContent=say;
+        $('#ready i').style.width=good&&auto.checked?Math.min(100,(now-since)/HOLD*100)+'%':'0';
+        if(good&&auto.checked&&now-since>=HOLD&&now-opened>=HOLD+500)return capture();
       }
       await new Promise(r=>setTimeout(r,150));
     }
