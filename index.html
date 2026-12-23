@@ -40,6 +40,29 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 .total{font-size:26px;font-weight:800}
 /* logo */
 .brand{display:flex;align-items:center;gap:9px}.brand svg{width:34px;height:34px;flex:none}.brand span{color:inherit}.brand i{font-style:normal;color:var(--green)}
+[hidden]{display:none!important}
+/* menu */
+.icon{background:none;border:0;padding:0;width:44px;height:44px;border-radius:50%;cursor:pointer;color:var(--navy);flex:none}
+.icon svg{width:26px;height:26px;display:block;margin:auto}
+.face{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--navy);color:#fff;font-weight:700;font-size:16px;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}
+.face.big{width:96px;height:96px;font-size:32px}.face img{width:100%;height:100%;object-fit:cover}
+#menu{margin:0;border:0;padding:0;width:min(320px,86vw);height:100dvh;max-height:none;background:#fff;color:var(--navy)}
+#menu::backdrop{background:rgba(16,35,63,.55)}
+#menu .who{background:var(--navy);color:#fff;padding:22px 18px;display:flex;gap:12px;align-items:center}#menu .who div{min-width:0;overflow-wrap:anywhere}#menu .who .face{border-color:#fff;background:#1B3558}#menu .who small{color:#D5DDE9}
+#menu h3{font-size:13px;color:var(--grey);margin:16px 18px 2px}
+#menu nav button{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;font-size:17px;color:inherit;padding:11px 18px;cursor:pointer}
+#menu nav button:hover,#menu nav button:focus-visible{background:#EAF8F1}
+#menu .shut{position:absolute;right:8px;top:8px;color:#fff}
+/* dashboard */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles .card{margin:0;min-width:0}.tiles b{display:block;font-size:21px;margin-top:2px}
+.tiles .card.lead{grid-column:1/-1;background:var(--navy);color:#fff}.tiles .lead small{color:#D5DDE9}.tiles .lead b{font-size:34px}
+.head{display:flex;justify-content:space-between;align-items:baseline;margin-top:24px}.head h2{margin:0 0 10px}
+.bars{display:grid;grid-template-columns:repeat(6,1fr);height:150px;border-bottom:1px solid var(--line);margin-top:8px}
+.bars button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.bars i{display:block;width:24px;background:var(--green);border-radius:4px 4px 0 0}.bars button:hover i,.bars button:focus-visible i{background:#076B42}
+.names{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;font-size:13px;color:var(--grey);margin-top:4px}
+#camera{background:#000;border-radius:14px;overflow:hidden;margin-top:12px}#camera video{display:block;width:100%;max-height:62vh;object-fit:contain}#camera .btn{border-radius:0;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chips button{border:1px solid var(--line);background:#fff;color:inherit;border-radius:20px;padding:10px 16px;font:inherit;font-size:15px;cursor:pointer}.chips .on{background:var(--navy);color:#fff}
 /* log in and sign up */
 .auth{background:var(--navy)}.auth header{justify-content:center;padding:36px 0 22px}
 .auth .brand{color:#fff;font-size:32px;gap:12px}.auth .brand svg{width:54px;height:54px;--tile:#fff;--ring:#10233F}.auth .brand i{color:#19C37D}
@@ -76,7 +99,8 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 </head>
 <body>
 <div class="wrap">
-<header><div class="brand"><svg viewBox="0 0 320 320" aria-hidden="true"><rect width="320" height="320" rx="72" style="fill:var(--tile,#10233F)"/><circle cx="153" cy="153" r="82" fill="none" style="stroke:var(--ring,#fff)" stroke-width="34"/><path d="M146 188 191 233 270 138" fill="none" style="stroke:var(--tile,#10233F)" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 188 191 233 270 138" fill="none" stroke="#19C37D" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quota<i>Pay</i></span></div><button class="link" id="settingsBtn" hidden>Settings</button></header>
+<header><button class="icon" id="menuBtn" aria-label="Open menu" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="brand"><svg viewBox="0 0 320 320" aria-hidden="true"><rect width="320" height="320" rx="72" style="fill:var(--tile,#10233F)"/><circle cx="153" cy="153" r="82" fill="none" style="stroke:var(--ring,#fff)" stroke-width="34"/><path d="M146 188 191 233 270 138" fill="none" style="stroke:var(--tile,#10233F)" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 188 191 233 270 138" fill="none" stroke="#19C37D" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quota<i>Pay</i></span></div><button class="icon" id="meBtn" aria-label="My profile" hidden></button></header>
+<dialog id="menu" aria-label="Menu"></dialog>
 <main id="view"></main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -84,7 +108,7 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 <script>
 const day=864e5;
 const localDay=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-let db, data={biz:{name:'',phone:'',bank:'',logo:'',vat_no:'',address:''},jobs:[]};
+let db, data={biz:{name:'',phone:'',bank:'',logo:'',vat_no:'',address:'',owner_name:'',photo:''},jobs:[]};
 const hash=new URLSearchParams(location.hash.slice(1));
 let recovering=hash.get('type')==='recovery';
 const linkError=hash.get('error_description');
@@ -170,7 +194,7 @@ function customer(p){
     <button class="btn plain" id="back">Back</button>`;
   $('#again').onclick=()=>form(null,p);
   $('#back').onclick=customers;
-  view.querySelectorAll('.job').forEach(b=>b.onclick=()=>detail(+b.dataset.id));
+  jobButtons(()=>{const x=people().find(y=>y.key===p.key);x?customer(x):customers()});
 }
 
 const everything=async table=>{
@@ -236,38 +260,135 @@ async function report(m=localDay(new Date()).slice(0,7)){
 }
 const months=(jobs,papers,m)=>[...new Set([m,localDay(new Date()).slice(0,7),...jobs.flatMap(j=>[ymd(j.date),...receipts(j).map(r=>ymd(r.date)),...(j.costs||[]).filter(c=>c.date).map(c=>ymd(c.date))]),...papers.map(d=>ymd(d.doc_date||d.created_at))].map(x=>x.slice(0,7)))].sort().reverse();
 
-function home(){
-  const due=followUps();
-  const owed=data.jobs.filter(j=>j.status==='accepted').reduce((t,j)=>t+owing(j),0);
-  const got=data.jobs.reduce((t,j)=>t+received(j),0);
-  const costed=data.jobs.filter(j=>j.status==='paid'&&(j.costs||[]).length);
-  view.innerHTML=`<div class="stats">
-    <div class="card"><small>Owed to you</small><b>${money(owed)}</b></div>
-    <div class="card"><small>Received</small><b style="color:var(--green)">${money(got)}</b></div></div>
-    ${costed.length?`<div class="card"><div class="row"><span>Profit on ${costed.length} paid job(s) with costs</span><b>${money(costed.reduce((t,j)=>t+profit(j),0))}</b></div></div>`:''}
-    <button class="btn green" id="new">+ New quote</button>
-    <div class="two"><button class="btn plain" data-scan="receipt">Scan receipt</button><button class="btn plain" data-scan="invoice">Scan invoice</button></div>
-    <div class="two"><button class="btn plain" id="docs">Receipts and invoices</button><button class="btn plain" id="people_">Customers</button></div>
-    <button class="btn plain" id="month">Monthly report</button>
-    ${due.length?`<h2 style="margin-top:20px">Follow up (${due.length})</h2>${due.map(j=>`<div class="card"><button class="link job" data-id="${j.id}" style="color:inherit;padding:0"><div class="row"><b>${esc(j.customer)}</b><b>${money(j.status==='quoted'?total(j):owing(j))}</b></div>
-      <small>${j.status==='quoted'?`Quote #${j.num}: no answer after ${age(j)} days`:`Invoice #${j.num}: not fully paid after ${age(j)} days`}</small></button>
-      <div class="two"><button class="btn green" data-nudge="${j.id}">Send message</button><button class="btn plain" data-later="${j.id}">Not now</button></div></div>`).join('')}`:''}
-    <h2 style="margin-top:20px">All jobs</h2>
-    ${data.jobs.map(card).join('')||'<p class="muted">No jobs yet.</p>'}`;
-  $('#new').onclick=()=>form();
-  view.querySelectorAll('[data-scan]').forEach(b=>b.onclick=()=>scan(b.dataset.scan));
-  $('#docs').onclick=()=>docs('receipt');
-  $('#people_').onclick=customers;
-  $('#month').onclick=()=>report();
+const face=(big)=>{
+  const b=data.biz,pic=b.photo||b.logo,name=(b.owner_name||b.name).trim();
+  return `<span class="face${big?' big':''}">${pic?`<img src="${esc(pic)}" alt=""${b.photo?'':' style="object-fit:contain;background:#fff"'}>`:esc(name.split(/\s+/).slice(0,2).map(w=>[...w][0]||'').join('').toUpperCase()||'?')}</span>`;
+};
+function showMenu(){
+  $('#menuBtn').hidden=$('#meBtn').hidden=false;
+  $('#meBtn').innerHTML=face();
+}
+const pages=[
+  ['',[['Dashboard',()=>home()],['New quote',()=>form()],['Jobs',()=>jobsPage()],['Follow up',()=>followPage()],['Customers',()=>customers()],['Monthly report',()=>report()]]],
+  ['Scan',[['Scan receipt',()=>scan('receipt')],['Scan invoice',()=>scan('invoice')]]],
+  ['Receipts and invoices',[['Scanned receipts',()=>docs('receipt')],['Scanned invoices',()=>docs('invoice')],['Receipts sent',()=>docs('sent')],['Receipts received',()=>docs('received')]]],
+  ['Account',[['My profile',()=>profile()],['Payments and VAT',()=>moneySettings()],['Permissions',()=>permissionsPage()],['Log out',async()=>{await db.auth.signOut();location.reload()}]]]
+];
+$('#menuBtn').onclick=()=>{
+  const m=$('#menu'),b=data.biz;
+  m.innerHTML=`<div class="who">${face()}<div><b>${esc(b.owner_name||b.name)}</b>${b.owner_name?`<br><small>${esc(b.name)}</small>`:''}</div></div>
+    <button class="icon shut" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <nav>${pages.map(([title,list],g)=>`${title?`<h3>${title}</h3>`:'<div style="height:8px"></div>'}${list.map(([name],i)=>`<button data-to="${g}.${i}">${name}${name==='Follow up'&&followUps().length?` <span class="tag accepted">${followUps().length}</span>`:''}</button>`).join('')}`).join('')}<div style="height:24px"></div></nav>`;
+  m.querySelector('.shut').onclick=()=>m.close();
+  m.querySelectorAll('[data-to]').forEach(x=>x.onclick=()=>{const [g,i]=x.dataset.to.split('.');m.close();scrollTo(0,0);pages[g][1][i][1]()});
+  m.showModal();
+};
+$('#menu').onclick=e=>{if(e.target===$('#menu'))$('#menu').close()};
+$('#meBtn').onclick=()=>{scrollTo(0,0);profile()};
+
+const followCard=j=>`<div class="card"><button class="link job" data-id="${j.id}" style="color:inherit;padding:0"><div class="row"><b>${esc(j.customer)}</b><b>${money(j.status==='quoted'?total(j):owing(j))}</b></div>
+  <small>${j.status==='quoted'?`Quote #${j.num}: no answer after ${age(j)} days`:`Invoice #${j.num}: not fully paid after ${age(j)} days`}</small></button>
+  <div class="two"><button class="btn green" data-nudge="${j.id}">Send message</button><button class="btn plain" data-later="${j.id}">Not now</button></div></div>`;
+// The list a job was opened from, so that Back returns there.
+let lastList=()=>home();
+function jobButtons(again){
+  lastList=again;
+  view.querySelectorAll('.job').forEach(b=>b.onclick=()=>{scrollTo(0,0);detail(+b.dataset.id)});
   const nudge=(b,send)=>async()=>{
     const j=data.jobs.find(x=>x.id===+(b.dataset.nudge||b.dataset.later));
     b.disabled=true;
     if(send)openWhatsapp(j,j.status==='quoted'?followText(j):message(j));
-    await update(j,{followed:new Date().toISOString()});home();
+    await update(j,{followed:new Date().toISOString()});again();
   };
   view.querySelectorAll('[data-nudge]').forEach(b=>b.onclick=nudge(b,true));
   view.querySelectorAll('[data-later]').forEach(b=>b.onclick=nudge(b,false));
-  view.querySelectorAll('.job').forEach(b=>b.onclick=()=>detail(+b.dataset.id));
+}
+const remember=()=>{try{localStorage.setItem('quotapay-asked','1')}catch(e){}};
+const state=async name=>{try{return (await navigator.permissions.query({name})).state}catch(e){return 'prompt'}};
+let stream=null;
+const stopCamera=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
+const askCamera=()=>navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}}}):Promise.reject(new Error('none'));
+const askPlace=()=>new Promise((done,fail)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>done({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)}),fail,{enableHighAccuracy:true,timeout:20000}):fail(new Error('none')));
+// Never leave the camera running after its screen has gone.
+new MutationObserver(()=>{if(stream&&!$('#vid'))stopCamera()}).observe(view,{childList:true});
+
+async function permissions(box,card){
+  const [cam,loc]=await Promise.all([state('camera'),state('geolocation')]);
+  if(!box.isConnected)return;
+  if(card&&cam==='granted'&&loc==='granted')return remember();
+  const row=(id,name,why,now)=>`<div class="row" style="margin-top:12px"><span><b>${name}</b><br><small>${why}</small></span>${now==='granted'?'<span class="tag paid">Allowed</span>':`<button class="btn green" data-ask="${id}" style="width:auto;margin:0;padding:10px 16px">Allow</button>`}</div>`;
+  box.innerHTML=`<div class="card">${card?'<b>Let QuotaPay use your phone</b>':''}
+    ${row('camera','Camera','To scan receipts and invoices',cam)}
+    ${row('place','Location','To save where a job is, only when you tap for it',loc)}
+    <div class="row" style="margin-top:12px"><span><b>Photos</b><br><small>Your phone opens your gallery when you add a picture. QuotaPay only gets the ones you choose.</small></span></div>
+    <p class="muted" role="status" data-say></p>${card?'<button class="link" data-skip>Close</button>':''}</div>`;
+  const say=box.querySelector('[data-say]');
+  if(card)box.querySelector('[data-skip]').onclick=()=>{remember();box.innerHTML=''};
+  box.querySelectorAll('[data-ask]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;say.textContent='Your phone will ask you now. Choose Allow.';
+    try{
+      if(b.dataset.ask==='camera')(await askCamera()).getTracks().forEach(t=>t.stop());else await askPlace();
+      b.outerHTML='<span class="tag paid">Allowed</span>';say.textContent='';
+      if(!box.querySelector('[data-ask]'))remember();
+    }catch(e){b.disabled=false;say.textContent=blocked(e,b.dataset.ask==='camera'?'Camera':'Location')}
+  });
+}
+const blocked=(e,what)=>e.name==='NotAllowedError'||e.code===1?`${what} access is blocked. Open your phone's settings for this browser, allow ${what.toLowerCase()} for QuotaPay, then try again.`:e.code===3?'Finding your location took too long. Try again outside or near a window.':`${what} is not available here. If you opened QuotaPay inside another app, open it in Chrome or Safari instead.`;
+function permissionsPage(){
+  view.innerHTML='<h2>Permissions</h2><div id="ask"></div><p class="muted">Some phones ask again each time, to protect you. You can turn these off in your phone or browser settings.</p>';
+  permissions($('#ask'));
+}
+
+function followPage(){
+  const due=followUps();
+  view.innerHTML=`<h2>Follow up</h2><p class="muted">Quotes with no answer after 3 days, and invoices not fully paid after 7.</p>${due.map(followCard).join('')||'<p>Nobody to follow up with today.</p>'}`;
+  jobButtons(followPage);
+}
+function jobsPage(show='all',q=''){
+  const kinds={all:'All',quoted:'Quotes',accepted:'Owing',paid:'Paid'};
+  view.innerHTML=`<h2>Jobs</h2><label for="find">Find a job</label><input id="find" type="search" placeholder="Customer, work or number" value="${esc(q)}">
+    <div class="chips">${Object.entries(kinds).map(([k,v])=>`<button data-show="${k}" class="${k===show?'on':''}" aria-pressed="${k===show}">${v}</button>`).join('')}</div><div id="list"></div>`;
+  const draw=()=>{
+    q=$('#find').value;const t=q.trim().toLowerCase().replace(/^#/,'');
+    $('#list').innerHTML=data.jobs.filter(j=>(show==='all'||j.status===show)&&(!t||String(j.num)===t||j.customer.toLowerCase().includes(t)||j.items.some(i=>i.d.toLowerCase().includes(t)))).map(card).join('')||'<p class="muted">No jobs here.</p>';
+    jobButtons(()=>jobsPage(show,q));
+  };
+  $('#find').oninput=draw;
+  view.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>jobsPage(b.dataset.show,q));
+  draw();
+}
+
+function home(){
+  const due=followUps(),now=new Date();
+  const owed=cents(data.jobs.filter(j=>j.status==='accepted').reduce((t,j)=>t+owing(j),0));
+  const waiting=data.jobs.filter(j=>j.status==='quoted');
+  const months6=[5,4,3,2,1,0].map(n=>{const d=new Date(now.getFullYear(),now.getMonth()-n,1);return {key:localDay(d).slice(0,7),name:d.toLocaleDateString('en-ZA',{month:'short'}),a:0}});
+  data.jobs.flatMap(receipts).filter(r=>!r.test).forEach(r=>{const m=months6.find(x=>ymd(r.date).startsWith(x.key));if(m)m.a=cents(m.a+r.a)});
+  const top=Math.max(...months6.map(m=>m.a)),thisMonth=months6[5];
+  const hour=now.getHours(),name=data.biz.owner_name.trim().split(/\s+/)[0]||data.biz.name;
+  view.innerHTML=`<p class="muted" style="margin:4px 0 0">Good ${hour<12?'morning':hour<18?'afternoon':'evening'}</p><h2 style="font-size:26px;margin:0 0 14px">${esc(name)}</h2>
+    <div id="ask"></div>
+    <div class="tiles"><div class="card lead"><small>Owed to you</small><b>${money(owed)}</b></div>
+      <div class="card"><small>Money in this month</small><b>${money(thisMonth.a)}</b></div>
+      <div class="card"><small>Quotes waiting (${waiting.length})</small><b>${money(cents(waiting.reduce((t,j)=>t+total(j),0)))}</b></div></div>
+    <button class="btn green" id="new">+ New quote</button>
+    <div class="two"><button class="btn plain" data-scan="receipt">Scan receipt</button><button class="btn plain" data-scan="invoice">Scan invoice</button></div>
+    ${due.length?`<div class="head"><h2>Follow up (${due.length})</h2>${due.length>2?'<button class="link" id="allDue">See all</button>':''}</div>${due.slice(0,2).map(followCard).join('')}`:''}
+    ${top?`<div class="head"><h2>Money in</h2><button class="link" id="month">Full report</button></div>
+    <div class="card"><div class="muted" id="barinfo" aria-live="polite">Tap a month to see the amount</div>
+      <div class="bars">${months6.map((m,i)=>`<button data-bar="${i}" aria-label="${m.name}: ${money(m.a)}">${m.a===top?`<small>${money(m.a).replace(/,\d\d$/,'')}</small>`:''}<i style="height:${m.a?Math.max(2,m.a/top*78):0}%"></i></button>`).join('')}</div>
+      <div class="names">${months6.map(m=>`<span>${m.name}</span>`).join('')}</div></div>`:''}
+    <div class="head"><h2>Latest jobs</h2>${data.jobs.length>4?'<button class="link" id="allJobs">See all</button>':''}</div>
+    ${data.jobs.slice(0,4).map(card).join('')||'<p class="muted">No jobs yet. Tap New quote to make your first one.</p>'}`;
+  $('#new').onclick=()=>form();
+  view.querySelectorAll('[data-scan]').forEach(b=>b.onclick=()=>scan(b.dataset.scan));
+  if($('#allDue'))$('#allDue').onclick=followPage;
+  if($('#allJobs'))$('#allJobs').onclick=()=>jobsPage();
+  if($('#month'))$('#month').onclick=()=>report();
+  view.querySelectorAll('[data-bar]').forEach(b=>{const m=months6[+b.dataset.bar];b.onclick=b.onmouseenter=b.onfocus=()=>{$('#barinfo').textContent=m.name+': '+money(m.a)}});
+  jobButtons(home);
+  let asked=false;try{asked=localStorage.getItem('quotapay-asked')}catch(e){}
+  if(!asked)permissions($('#ask'),true);
 }
 
 function form(job,preset){
@@ -279,6 +400,8 @@ function form(job,preset){
     <label for="p">WhatsApp number (optional)</label><input id="p" type="tel" placeholder="082 123 4567">
     ${data.biz.vat_no?`<label for="ad">Customer's address (needed on tax invoices above R5 000)</label><textarea id="ad" rows="2" maxlength="200"></textarea>
     <label for="cv">Customer's VAT number (if they have one)</label><input id="cv" maxlength="20" inputmode="numeric">`:''}
+    <label for="place">Where is the job? (optional, only you see this)</label><input id="place" maxlength="200" placeholder="Address or area">
+    <button type="button" class="btn plain" id="loc">Use my current location</button><p class="muted" id="locmsg" role="status" style="margin:6px 0 0"></p>
     <label>Work and price${data.biz.vat_no?' (type prices including VAT)':''}</label><div id="lines">${line}</div>
     <button type="button" class="btn plain" id="add">+ Add line</button>
     <datalist id="people">${[...customers.keys()].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
@@ -288,13 +411,22 @@ function form(job,preset){
     <button class="btn green">Save quote</button>
     <button type="button" class="btn plain" id="back">Cancel</button></form>`;
   $('#add').onclick=()=>$('#lines').insertAdjacentHTML('beforeend',line);
-  $('#back').onclick=job?()=>detail(job.id):home;
+  $('#back').onclick=job?()=>detail(job.id):()=>lastList();
   if(job){
     $('#c').value=job.customer;$('#p').value=job.phone;$('#dep').value=+job.deposit||'';
     $('#lines').innerHTML=line.repeat(job.items.length);
     view.querySelectorAll('.items').forEach((r,i)=>{r.querySelector('.d').value=job.items[i].d;r.querySelector('.a').value=job.items[i].a});
   }
   const from=job||preset;
+  let spot=job&&job.lat!=null?{lat:+job.lat,lng:+job.lng}:null;
+  if(job)$('#place').value=job.place||'';
+  const pin=()=>{$('#locmsg').innerHTML=spot?'Location saved with this job. <button type="button" class="link" id="nopin" style="text-decoration:underline">Remove</button>':'';if(spot)$('#nopin').onclick=()=>{spot=null;pin()}};
+  pin();
+  $('#loc').onclick=async()=>{
+    const say=$('#locmsg'),b=$('#loc');b.disabled=true;say.textContent='Finding you. If your phone asks, allow location.';
+    try{spot=await askPlace();if(say.isConnected)pin()}catch(e){say.textContent=blocked(e,'Location')}
+    b.disabled=false;
+  };
   if(preset){$('#c').value=preset.customer;$('#p').value=preset.phone}
   if(from&&$('#ad')){$('#ad').value=from.customer_address||'';$('#cv').value=from.customer_vat||''}
   $('#c').onchange=()=>{const n=customers.get($('#c').value);if(n&&!$('#p').value)$('#p').value=n};
@@ -312,7 +444,7 @@ function form(job,preset){
     try{
       const deposit=cents(parseFloat($('#dep').value)||0);
     if(deposit<0||deposit>add(items)){$('#err').textContent='The deposit cannot be more than the total.';return}
-    const fields={customer,phone:$('#p').value.trim(),items,deposit,vat_no:data.biz.vat_no||'',vat_rate:data.biz.vat_no?VAT:0};
+    const fields={customer,phone:$('#p').value.trim(),place:$('#place').value.trim(),lat:spot?spot.lat:null,lng:spot?spot.lng:null,items,deposit,vat_no:data.biz.vat_no||'',vat_rate:data.biz.vat_no?VAT:0};
     if($('#ad'))Object.assign(fields,{customer_address:$('#ad').value.trim(),customer_vat:$('#cv').value.trim()});
       if(job){await update(job,fields);return detail(job.id)}
       const j=ok(await db.from('quotapay_jobs').insert(fields).select().single());
@@ -386,6 +518,7 @@ function detail(id){
     <button class="btn plain" id="print">Print or save as PDF</button>
     <button class="btn plain" id="back">Back</button>
     ${receipts(j).length?`<div class="card" style="margin-top:14px"><b>Receipts for this customer</b>${receipts(j).map(receiptRow).join('')}</div>`:''}
+    ${j.place||j.lat!=null?`<div class="card" style="margin-top:14px"><b>Job location</b>${j.place?`<br>${esc(j.place)}`:''}<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(j.lat!=null?j.lat+','+j.lng:j.place)}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a></div>`:''}
     <div class="card" style="margin-top:14px"><b>My costs and profit</b><br><small>Only you see this.</small>
       ${(j.costs||[]).map((c,i)=>`<div class="row"><span>${esc(c.d)}</span><span>${money(c.a)} <button class="link" data-cost="${i}" aria-label="Remove cost">✕</button></span></div>`).join('')}
       <div class="items" style="margin-top:8px"><input id="cd" list="kinds" placeholder="Materials, transport, helper" aria-label="Cost"><input id="ca" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands" aria-label="Cost amount"></div>
@@ -434,8 +567,8 @@ function detail(id){
   const edit=$('#edit');
   if(edit)edit.onclick=()=>form(j);
   $('#print').onclick=()=>window.print();
-  $('#back').onclick=home;
-  $('#del').onclick=async()=>{if(confirm(vatOf(j)&&j.status!=='quoted'?'This is a tax invoice, and tax records normally have to be kept for five years. Print or save it first. Delete it anyway?':'Delete this job?')){ok(await db.from('quotapay_jobs').delete().eq('id',id));data.jobs=data.jobs.filter(x=>x.id!==id);home()}};
+  $('#back').onclick=()=>lastList();
+  $('#del').onclick=async()=>{if(confirm(vatOf(j)&&j.status!=='quoted'?'This is a tax invoice, and tax records normally have to be kept for five years. Print or save it first. Delete it anyway?':'Delete this job?')){ok(await db.from('quotapay_jobs').delete().eq('id',id));data.jobs=data.jobs.filter(x=>x.id!==id);lastList()}};
 }
 
 // Finds the date on a slip. South African slips put the day first. Never picks a date in the future.
@@ -489,7 +622,9 @@ function scan(kind,jobId){
   view.innerHTML=`<h2>${got?'Add a receipt you received':kind==='invoice'?'Scan an invoice':'Scan a receipt'}</h2>
     <p class="muted">${got?'Choose a picture or PDF that someone sent you.':'Lay it flat in good light and fill the screen with it.'} The app reads the details for you to check.</p>
     ${got?'':'<button class="btn green" id="opencam">Open camera</button>'}
-    <button class="btn ${got?'green':'plain'}" id="openfile">Choose from my phone</button>
+    <button class="btn ${got?'green':'plain'}" id="openfile">${got?'Choose a picture or PDF':'Choose from my gallery'}</button>
+    <div id="camera" hidden><video id="vid" playsinline muted autoplay></video><button class="btn green" id="snap">Take photo</button></div>
+    <button class="btn plain" id="native" hidden>Use my phone's camera app</button>
     <input id="cam" type="file" accept="image/*" capture="environment" hidden>
     <input id="file" type="file" accept="image/*,application/pdf" hidden>
     <p class="muted" id="msg" role="status"></p>
@@ -506,9 +641,8 @@ function scan(kind,jobId){
   $('#back').onclick=back;
   const form=$('#sf'),msg=$('#msg');
   let turn=0,picked=null;
-  const read=async input=>{
-    const f=input.files[0];if(!f)return;
-    input.value='';
+  const read=async f=>{
+    if(!f)return;
     const mine=++turn,still=()=>mine===turn&&form.isConnected;
     picked=null;form.hidden=true;$('#shot').hidden=true;
     $('#sd').value=$('#sa').value=$('#dt').value='';
@@ -541,10 +675,32 @@ function scan(kind,jobId){
       if(still())msg.textContent=picked?'I could not read that photo. Type the details in, or take another one.':'That picture could not be opened. Please try another one.';
     }finally{if(worker)worker.terminate();if(still())form.hidden=!picked}
   };
-  $('#cam').onchange=e=>read(e.target);
-  $('#file').onchange=e=>read(e.target);
+  const chosen=e=>{const f=e.target.files[0];e.target.value='';closeCamera();return read(f)};
+  $('#cam').onchange=chosen;
+  $('#file').onchange=chosen;
   $('#openfile').onclick=()=>$('#file').click();
-  if(!got){$('#opencam').onclick=()=>$('#cam').click();$('#cam').click()}
+  const closeCamera=()=>{stopCamera();$('#camera').hidden=true;if($('#opencam'))$('#opencam').hidden=false};
+  const openCamera=async()=>{
+    const b=$('#opencam');b.disabled=true;msg.textContent='If your phone asks, allow the camera.';
+    try{
+      const live=await askCamera();
+      if(!form.isConnected){live.getTracks().forEach(t=>t.stop());return}
+      stopCamera();stream=live;
+      const v=$('#vid');v.srcObject=live;$('#camera').hidden=false;b.hidden=true;b.textContent='Take another photo';msg.textContent='';
+      live.getVideoTracks()[0].onended=()=>{if(form.isConnected)closeCamera()};
+      await v.play().catch(()=>{});
+    }catch(e){if(form.isConnected){msg.textContent=blocked(e,'Camera');$('#native').hidden=false}}
+    finally{b.disabled=false}
+  };
+  $('#native').onclick=()=>$('#cam').click();
+  $('#snap').onclick=async()=>{
+    const v=$('#vid');if(!v.videoWidth){msg.textContent='The camera is still starting. Try again.';return}
+    const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+    closeCamera();
+    return read(await new Promise(r=>c.toBlob(r,'image/jpeg',.92)));
+  };
+  document.onvisibilitychange=()=>{if(document.hidden&&stream&&form.isConnected)closeCamera()};
+  if(!got){$('#opencam').onclick=openCamera;openCamera()}
   form.onsubmit=async e=>{
     e.preventDefault();
     const s=$('#sd').value.trim(),amt=cents(parseFloat($('#sa').value)),d=$('#dt').value||null,k=$('#sk').value,jid=+$('#sj').value||null;
@@ -644,10 +800,15 @@ async function docView(d){
   pic.innerHTML=r.error?'The picture could not be loaded.':d.path.endsWith('.pdf')?`<a class="btn" href="${esc(r.data.signedUrl)}" target="_blank" rel="noopener noreferrer">Open PDF</a>`:`<img src="${esc(r.data.signedUrl)}" alt="Scan from ${esc(d.shop)}" style="max-width:100%;border-radius:10px">`;
 }
 
-const shrink=file=>new Promise((done,fail)=>{
+const shrink=(file,square)=>new Promise((done,fail)=>{
   const img=new Image(),url=URL.createObjectURL(file);
   img.onload=()=>{
-    const k=Math.min(1,300/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    const c=document.createElement('canvas');
+    if(square){
+      const side=Math.min(img.width,img.height);c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,256);
+      x.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,256,256);URL.revokeObjectURL(url);return done(c.toDataURL('image/jpeg',.85));
+    }
+    const k=Math.min(1,300/Math.max(img.width,img.height));
     c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);done(c.toDataURL('image/png'));
   };
@@ -655,18 +816,55 @@ const shrink=file=>new Promise((done,fail)=>{
   img.src=url;
 });
 
-$('#settingsBtn').onclick=()=>{
-  let logo=data.biz.logo||'';
-  view.innerHTML=`<h2>Settings</h2>
-    <label for="n">Business name</label><input id="n" maxlength="80" value="${esc(data.biz.name)}">
+const saveBiz=async change=>{const biz={...data.biz,...change};ok(await db.from('quotapay_businesses').upsert(biz));data.biz=biz;showMenu()};
+
+function profile(){
+  const first=!data.biz.name;
+  let logo=data.biz.logo||'',photo=data.biz.photo||'';
+  view.innerHTML=`<h2>${first?'Tell us about your business':'My profile'}</h2>
+    <div class="card" style="text-align:center"><div id="pre" style="display:grid;place-items:center"></div>
+      <input id="ph" type="file" accept="image/*" hidden><button class="btn plain" id="pick">Choose a profile picture</button>
+      <button class="link" id="nophoto" style="margin-top:8px">Remove picture</button><br><small>A photo of you, or your company logo. Customers don't see this one.</small></div>
+    <label for="on">Your name</label><input id="on" maxlength="80" autocomplete="name" value="${esc(data.biz.owner_name)}">
+    <label for="n">Business name</label><input id="n" maxlength="80" autocomplete="organization" value="${esc(data.biz.name)}">
     <label for="bp">Business phone (shown on quotes)</label><input id="bp" type="tel" maxlength="30" value="${esc(data.biz.phone)}">
-    <label for="bk">Banking details (shown on quotes and invoices)</label><textarea id="bk" rows="4" maxlength="300" placeholder="Bank, account name, account number, branch code">${esc(data.biz.bank)}</textarea>
-    <label for="bv">VAT number (leave empty if you are not VAT registered)</label><input id="bv" inputmode="numeric" maxlength="10" placeholder="10 digits, starting with 4" value="${esc(data.biz.vat_no)}">
     <label for="ba">Business address (needed on tax invoices)</label><textarea id="ba" rows="2" maxlength="200">${esc(data.biz.address)}</textarea>
-    <p class="muted">With a VAT number, new quotes show VAT and become tax invoices once accepted. For quotes you already sent, tap Edit quote and save again.</p>
-    <label for="lg">Logo</label><img class="logo" id="pre" alt="Your logo"><input id="lg" type="file" accept="image/*">
+    <label for="lg">Company logo (shown on quotes and invoices)</label><img class="logo" id="logopre" alt="Your logo"><input id="lg" type="file" accept="image/*">
     <button type="button" class="link" id="nologo">Remove logo</button>
     <p class="muted" id="msg" role="alert"></p>
+    <button class="btn green" id="save">Save</button>
+    ${first?'':'<button class="btn plain" id="tomoney">Payments and VAT</button>'}`;
+  const show=()=>{
+    const was=data.biz;data.biz={...was,photo,logo,name:$('#n').value,owner_name:$('#on').value};$('#pre').innerHTML=face(true);data.biz=was;
+    $('#nophoto').hidden=!photo;$('#logopre').hidden=$('#nologo').hidden=!logo;if(logo)$('#logopre').src=logo;
+  };
+  show();
+  const take=async(input,square)=>{
+    const f=input.files[0];input.value='';if(!f)return null;
+    try{const small=await shrink(f,square);if(small.length>200000)throw 0;$('#msg').textContent='';return small}
+    catch(e){$('#msg').textContent='That picture could not be used. Try a smaller PNG or JPG.';return null}
+  };
+  $('#pick').onclick=()=>$('#ph').click();
+  $('#ph').onchange=async e=>{const x=await take(e.target,true);if(x){photo=x;show()}};
+  $('#lg').onchange=async e=>{const x=await take(e.target);if(x){logo=x;show()}};
+  $('#nophoto').onclick=()=>{photo='';show()};
+  $('#nologo').onclick=()=>{logo='';show()};
+  if(!first)$('#tomoney').onclick=()=>{scrollTo(0,0);moneySettings()};
+  $('#save').onclick=async()=>{
+    const change={name:$('#n').value.trim(),owner_name:$('#on').value.trim(),phone:$('#bp').value.trim(),address:$('#ba').value.trim(),logo,photo};
+    if(!change.name){$('#msg').textContent='Enter your business name.';return}
+    if(data.biz.vat_no&&!change.address){$('#msg').textContent='Keep your business address. Your tax invoices must show it.';return}
+    $('#save').disabled=true;
+    try{await saveBiz(change);scrollTo(0,0);home()}finally{if($('#save'))$('#save').disabled=false}
+  };
+}
+
+function moneySettings(){
+  view.innerHTML=`<h2>Payments and VAT</h2>
+    <label for="bk">Banking details (shown on quotes and invoices)</label><textarea id="bk" rows="4" maxlength="300" placeholder="Bank, account name, account number, branch code">${esc(data.biz.bank)}</textarea>
+    <label for="bv">VAT number (leave empty if you are not VAT registered)</label><input id="bv" inputmode="numeric" maxlength="14" placeholder="10 digits, starting with 4" value="${esc(data.biz.vat_no)}">
+    <p class="muted">With a VAT number, new quotes show VAT and become tax invoices once accepted. For quotes you already sent, tap Edit quote and save again.</p>
+    <p class="muted" id="msg" role="status"></p>
     <button class="btn green" id="save">Save</button>
     <div class="card" style="margin-top:20px"><b>Online payments with PayFast</b>
       <p class="muted">Customers pay by card, Instant EFT, Capitec Pay, SnapScan and more. The money goes to your own PayFast account, not to QuotaPay. PayFast charges you a fee per payment.</p>
@@ -676,8 +874,7 @@ $('#settingsBtn').onclick=()=>{
       <label for="pp">Salt passphrase (set this in PayFast's settings first)</label><input id="pp" type="password" autocomplete="new-password">
       <label for="pl">Mode</label><select id="pl"><option value="test">Test: no real money</option><option value="live">Live: real payments</option></select>
       <button class="btn green">Connect PayFast</button></form>
-      <button class="link" id="pfoff" hidden>Disconnect PayFast</button></div>
-    <button class="btn plain" id="out">Log out</button>`;
+      <button class="link" id="pfoff" hidden>Disconnect PayFast</button></div>`;
   const pfShow=async()=>{
     const r=await db.rpc('quotapay_payfast_status');
     if(!$('#pfs'))return;
@@ -694,23 +891,13 @@ $('#settingsBtn').onclick=()=>{
     $('#pf').reset();pfShow();
   };
   $('#pfoff').onclick=async()=>{if(confirm('Stop taking online payments?')){ok(await db.rpc('quotapay_payfast_save',{mid:'',mkey:'',pass:'',is_live:false}));pfShow()}};
-  const show=()=>{$('#pre').hidden=$('#nologo').hidden=!logo;if(logo)$('#pre').src=logo};
-  show();
-  $('#lg').onchange=async()=>{
-    const f=$('#lg').files[0];if(!f)return;
-    try{const small=await shrink(f);if(small.length>200000)throw 0;logo=small;$('#msg').textContent='';show()}
-    catch(e){$('#msg').textContent='That picture could not be used. Try a smaller PNG or JPG.'}
-  };
-  $('#nologo').onclick=()=>{logo='';$('#lg').value='';show()};
   $('#save').onclick=async()=>{
-    const biz={name:$('#n').value.trim(),phone:$('#bp').value.trim(),bank:$('#bk').value.trim(),logo,vat_no:$('#bv').value.replace(/\s/g,''),address:$('#ba').value.trim()};
-    if(!biz.name){$('#msg').textContent='Enter your business name.';return}
-    if(biz.vat_no&&!/^4\d{9}$/.test(biz.vat_no)){$('#msg').textContent='A VAT number has 10 digits and starts with 4.';return}
-    if(biz.vat_no&&!biz.address){$('#msg').textContent='Add your business address. Tax invoices must show it.';return}
-    ok(await db.from('quotapay_businesses').upsert(biz));data.biz=biz;home();
+    const change={bank:$('#bk').value.trim(),vat_no:$('#bv').value.replace(/\s/g,'')};
+    if(change.vat_no&&!/^4\d{9}$/.test(change.vat_no)){$('#msg').textContent='A VAT number has 10 digits and starts with 4.';return}
+    if(change.vat_no&&!data.biz.address){$('#msg').textContent='Add your business address in My profile first. Tax invoices must show it.';return}
+    await saveBiz(change);$('#msg').textContent='Saved.';
   };
-  $('#out').onclick=async()=>{await db.auth.signOut();location.reload()};
-};
+}
 
 function newPassword(){
   document.body.className='auth';
@@ -892,9 +1079,10 @@ function privacy(back){
   document.body.className='auth';
     view.innerHTML=`<h2>Privacy</h2><div class="card">
       <p>QuotaPay is a test version.</p>
-      <p><b>What we store:</b> your email or phone number (and your basic Google profile if you sign in with Google), business details, and your customers' names, phone numbers, job details and, on tax invoices, addresses and VAT numbers.</p>
+      <p><b>What we store:</b> your email or phone number (and your basic Google profile if you sign in with Google), business details, and your customers' names, phone numbers, job details and, if you add them, job locations, addresses and VAT numbers.</p>
       <p><b>Why:</b> to make your quotes and invoices. We do not sell this information.</p>
       <p><b>Where:</b> in a Supabase database hosted in the European Union (Ireland).</p>
+      <p><b>Camera and location:</b> used only when you tap for them. A job's location is stored only if you save it, and customers cannot see it. Your profile picture is not shown to customers either.</p>
       <p><b>Quote links:</b> anyone who has a quote's link can see that quote, your business details and banking details.</p>
       <p><b>Online payments:</b> PayFast handles these. We never see card details. We store your PayFast merchant details and which payments arrived.</p>
       <p><b>Scanned receipts and invoices:</b> the text is read on your device. When you save, we store the picture or PDF and its details privately. Only your account can open them, until you delete them.</p>
@@ -948,10 +1136,9 @@ async function start(){
   if(!session)return linkError?login():welcome();
   if(recovering)return newPassword();
   document.body.className='';
-  const biz=ok(await db.from('quotapay_businesses').select('name,phone,bank,logo,vat_no,address').maybeSingle());
+  const biz=ok(await db.from('quotapay_businesses').select('name,phone,bank,logo,vat_no,address,owner_name,photo').maybeSingle());
   data.jobs=ok(await db.from('quotapay_jobs').select('*').order('id',{ascending:false}));
-  $('#settingsBtn').hidden=false;
-  if(biz){data.biz=biz;home()}else $('#settingsBtn').click();
+  if(biz){data.biz=biz;showMenu();home()}else profile();
 }
 
 if(!window.supabase||typeof SUPABASE_URL==='undefined'||!SUPABASE_URL||!SUPABASE_KEY)view.innerHTML='<p>QuotaPay is not connected to its database yet.</p>';
