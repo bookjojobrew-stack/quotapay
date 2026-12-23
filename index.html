@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QuotaPay</title>
+<title>QuotaPay: quotes, invoices and payments for tradespeople</title>
+<meta name="description" content="Send a quote on WhatsApp, let your customer accept and pay from a link, and see what each job earned you.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -15,7 +16,7 @@
 body{margin:0;font:16px/1.4 -apple-system,system-ui,Arial,sans-serif;background:#F4F6F9;color:var(--navy)}
 .wrap{max-width:480px;margin:0 auto;padding:0 16px 90px}
 header{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
-.brand{font-weight:800;font-size:22px}.brand span{color:var(--green)}
+.brand{font-weight:800;font-size:22px}
 h2{font-size:18px;margin:8px 0 12px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
 .stats{display:flex;gap:10px}.stats .card{flex:1}.stats b{display:block;font-size:22px}
@@ -30,24 +31,60 @@ button.btn.green{background:var(--green)}button.btn.plain{background:#fff;color:
 a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:14px;margin-top:8px;font-weight:600;background:#fff;color:var(--navy);border:1px solid var(--line)}
 .warn{background:#FFF0CF;border-radius:10px;padding:10px 12px;font-size:14px}
 select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;color:inherit;background:#fff}
+button.btn.on{background:var(--navy);color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}.two input{min-width:0;padding:12px 6px;font-size:16px;-webkit-appearance:none;appearance:none}
 button.link{background:none;border:0;color:var(--grey);font:inherit;cursor:pointer}
 label{display:block;font-size:13px;color:var(--grey);margin:10px 0 4px}
 input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;color:inherit;background:#fff}
 .items{display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:8px}
 .total{font-size:26px;font-weight:800}
+/* logo */
+.brand{display:flex;align-items:center;gap:9px}.brand svg{width:34px;height:34px;flex:none}.brand span{color:inherit}.brand i{font-style:normal;color:var(--green)}
+/* log in and sign up */
+.auth{background:var(--navy)}.auth header{justify-content:center;padding:36px 0 22px}
+.auth .brand{color:#fff;font-size:32px;gap:12px}.auth .brand svg{width:54px;height:54px;--tile:#fff;--ring:#10233F}.auth .brand i{color:#19C37D}
+.auth main{background:#fff;border-radius:20px;padding:22px 20px}.auth main h2{font-size:24px;margin:0 0 14px}
+/* first page */
+.welcome{background:#fff}.welcome .wrap{max-width:none;padding:0}.welcome .wrap>header{display:none}
+.band{padding:48px max(20px,calc(50vw - 540px))}.band>*{min-width:0}
+.hero{background:var(--navy);color:#fff;padding-top:20px;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:44px}
+.top .brand{font-size:26px}.top .brand svg{width:46px;height:46px;--tile:#fff;--ring:#10233F}.top .brand i{color:#19C37D}
+.top button{background:none;border:1px solid #6D7D95;border-radius:10px;color:#fff;font-family:inherit;font-weight:600;font-size:16px;line-height:1;padding:13px 18px;cursor:pointer}
+.split{display:grid;gap:44px;align-items:center}
+.hero h1{font-size:clamp(42px,8vw,68px);line-height:1.03;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}
+.hero p{font-size:18px;color:#D5DDE9;margin:0 0 22px;max-width:34em}
+.hero .btn.go{background:#19C37D;color:var(--navy);max-width:340px;font-size:18px}
+.hero .under{font-size:15px;margin:12px 0 0}
+.slip{position:relative;background:#fff;color:var(--navy);border-radius:18px;padding:22px 20px 58px;max-width:380px;width:100%;margin:0 auto 26px;box-shadow:16px 16px 0 #1B3558;transform:rotate(-2deg)}
+.slip .row{padding:6px 0}.slip .head{border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:8px}.slip .sum{border-top:2px solid var(--line);margin-top:8px;padding-top:12px}
+.slip .stamp{position:absolute;right:-8px;bottom:-24px;display:flex;align-items:center;gap:10px;background:#19C37D;color:var(--navy);font-weight:800;font-size:20px;border-radius:14px;padding:14px 18px;transform:rotate(4deg)}
+.stamp svg{width:26px;height:26px}
+.band h2{font-size:clamp(28px,4.5vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0 0 26px;text-wrap:balance}
+.steps{list-style:none;counter-reset:n;margin:0;padding:0;display:grid;gap:26px}
+.steps li{counter-increment:n;padding-left:62px;position:relative}
+.steps li::before{content:counter(n);position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;font-size:20px;line-height:44px;text-align:center}
+.steps li:last-child::before{background:#19C37D;color:var(--navy)}
+.steps b,.tools b{display:block;font-size:19px;margin-bottom:4px}
+.mist{background:#EAF8F1}.tools{display:grid;gap:22px 40px}.tools p{margin:0;color:#3D4B60}
+.last{background:#19C37D;color:var(--navy)}.last h2{margin-bottom:10px}.last p{margin:0 0 18px;font-size:18px}.last .btn{max-width:340px}
+.foot{background:var(--navy);color:#D5DDE9;padding-top:22px;padding-bottom:28px;font-size:14px}.foot button{color:#fff;text-decoration:underline;padding:10px 0}
+@media(min-width:760px){.split{grid-template-columns:1.15fr 1fr}.steps{grid-template-columns:repeat(3,1fr)}.steps li{padding:58px 0 0}.tools{grid-template-columns:1fr 1fr}.band{padding-top:68px;padding-bottom:68px}.hero{padding-top:24px}.foot{padding-top:22px;padding-bottom:28px}}
 @media print{body{background:#fff}header,.noprint{display:none!important}.card{border:0}}
+.hero .btn,.last .btn{font-weight:700}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div class="brand">Quota<span>Pay</span></div><button class="link" id="settingsBtn" hidden>Settings</button></header>
+<header><div class="brand"><svg viewBox="0 0 320 320" aria-hidden="true"><rect width="320" height="320" rx="72" style="fill:var(--tile,#10233F)"/><circle cx="153" cy="153" r="82" fill="none" style="stroke:var(--ring,#fff)" stroke-width="34"/><path d="M146 188 191 233 270 138" fill="none" style="stroke:var(--tile,#10233F)" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 188 191 233 270 138" fill="none" stroke="#19C37D" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quota<i>Pay</i></span></div><button class="link" id="settingsBtn" hidden>Settings</button></header>
 <main id="view"></main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script>
 const day=864e5;
-let db, data={biz:{name:'',phone:'',bank:'',logo:''},jobs:[]};
+const localDay=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+let db, data={biz:{name:'',phone:'',bank:'',logo:'',vat_no:'',address:''},jobs:[]};
 const hash=new URLSearchParams(location.hash.slice(1));
 let recovering=hash.get('type')==='recovery';
 const linkError=hash.get('error_description');
@@ -61,6 +98,13 @@ const add=list=>cents((list||[]).reduce((t,x)=>t+x.a,0));
 const received=j=>j.status==='paid'?total(j):add(j.payments);
 const owing=j=>Math.max(0,cents(total(j)-received(j)));
 const profit=j=>cents(total(j)-add(j.costs));
+const VAT=15;
+// Prices include VAT. The rate and number are saved on the job, so old invoices stay as they were.
+const vatOf=j=>j.vat_no&&+j.vat_rate?cents(add(j.items)*+j.vat_rate/(100+ +j.vat_rate)):0;
+const heading=(j,n)=>(j.status==='quoted'?'Quote':vatOf(j)?'Tax invoice':'Invoice')+' #'+n;
+const bizLines=(j,biz)=>`${biz.phone?`<small>${esc(biz.phone)}</small><br>`:''}${biz.address?`<small style="white-space:pre-line">${esc(biz.address)}</small><br>`:''}${vatOf(j)?`<small>VAT No: ${esc(j.vat_no)}</small>`:''}`;
+const customerLines=j=>`${j.customer_address?`<br><small style="white-space:pre-line">${esc(j.customer_address)}</small>`:''}${j.customer_vat?`<br><small>VAT No: ${esc(j.customer_vat)}</small>`:''}`;
+const vatLines=j=>vatOf(j)?`<div class="row"><span>Total before VAT</span><span>${money(cents(add(j.items)-vatOf(j)))}</span></div><div class="row"><span>VAT (${+j.vat_rate}%)</span><span>${money(vatOf(j))}</span></div>`:'';
 const labels={quoted:'Quote sent',accepted:'Owes you',paid:'Paid'};
 const ref=j=>(j.status==='quoted'?'Quote':'Invoice')+' #'+j.num;
 const ok=r=>{if(r.error){alert('Could not reach your account: '+r.error.message);throw r.error}return r.data};
@@ -78,8 +122,122 @@ const card=j=>`<button class="card job" data-id="${j.id}">
   <div class="row"><b>${esc(j.customer)}</b><b>${money(total(j))}</b></div>
   <div class="row"><small>${ref(j)} · ${esc(j.items[0].d)}</small><span class="tag ${j.status}">${labels[j.status]}</span></div></button>`;
 
+// Quotes with no answer come up after 3 days, unpaid invoices after 7. Sending or "Not now" starts the wait again.
+const followUps=()=>data.jobs.filter(j=>{
+  if(j.status==='paid')return false;
+  const last=Math.max(new Date(j.date),new Date(j.followed||0));
+  return Date.now()-last>=(j.status==='quoted'?3:7)*day;
+}).sort((a,b)=>new Date(a.date)-new Date(b.date));
+const followText=j=>`Hi ${j.customer},\n\nJust checking whether you have had a chance to look at quote #${j.num} from ${data.biz.name} for ${money(total(j))}.\n\nView and accept here: ${here()}?q=${j.token}\n\nPlease let me know if you have any questions.${data.biz.phone?'\n'+data.biz.phone:''}`;
+
+const digits=v=>{const n=String(v||'').replace(/\D/g,'');return n.startsWith('0')?'27'+n.slice(1):n};
+// Jobs belong to the same customer when the phone number matches, or the name when a job has no number.
+function people(){
+  const name=j=>j.customer.trim().toLowerCase(),phoneOf=new Map(),list=new Map();
+  data.jobs.forEach(j=>{if(digits(j.phone)&&!phoneOf.has(name(j)))phoneOf.set(name(j),digits(j.phone))});
+  data.jobs.forEach(j=>{
+    const key=digits(j.phone)||phoneOf.get(name(j))||name(j);
+    if(!list.has(key))list.set(key,{key,customer:j.customer,phone:'',customer_address:'',customer_vat:'',jobs:[]});
+    const p=list.get(key);p.jobs.push(j);
+    for(const k of ['phone','customer_address','customer_vat'])p[k]=p[k]||j[k]||'';
+  });
+  return [...list.values()].map(p=>({...p,owes:cents(p.jobs.filter(j=>j.status==='accepted').reduce((t,j)=>t+owing(j),0)),paid:cents(p.jobs.reduce((t,j)=>t+received(j),0))}))
+    .sort((a,b)=>b.owes-a.owes||a.customer.localeCompare(b.customer));
+}
+
+function customers(){
+  const list=people();
+  view.innerHTML=`<h2>Customers</h2>
+    ${list.length?'<label for="find">Find a customer</label><input id="find" type="search" placeholder="Name or number">':'<p class="muted">Your customers appear here once you make a quote.</p>'}
+    <div id="list" style="margin-top:12px"></div><button class="btn plain" id="back">Back</button>`;
+  $('#back').onclick=home;
+  const show=()=>{
+    const q=($('#find')?.value||'').trim().toLowerCase(),n=digits(q);
+    const hits=list.filter(p=>!q||p.jobs.some(j=>j.customer.toLowerCase().includes(q))||(n&&digits(p.phone).includes(n)));
+    $('#list').innerHTML=hits.map(p=>`<button class="card job" data-p="${list.indexOf(p)}"><div class="row"><b>${esc(p.customer)}</b>${p.owes?`<span class="tag accepted">Owes ${money(p.owes)}</span>`:''}</div><small>${p.jobs.length} job${p.jobs.length===1?'':'s'} · Paid you ${money(p.paid)}</small></button>`).join('')||(q?'<p class="muted">No customer matches that.</p>':'');
+    view.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>customer(list[+b.dataset.p]));
+  };
+  if($('#find'))$('#find').oninput=show;
+  show();
+}
+
+function customer(p){
+  view.innerHTML=`<div class="card"><h2>${esc(p.customer)}</h2>${p.phone?`<small>${esc(p.phone)}</small>`:''}${customerLines(p)}
+    <div class="row" style="margin-top:10px"><span>Owes you</span><b>${money(p.owes)}</b></div><div class="row"><span>Paid you so far</span><b>${money(p.paid)}</b></div></div>
+    <button class="btn green" id="again">New quote for this customer</button>
+    ${p.phone?`<a class="btn" href="https://wa.me/${digits(p.phone)}" target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>`:''}
+    <h2 style="margin-top:20px">Jobs</h2>${p.jobs.map(card).join('')}
+    <button class="btn plain" id="back">Back</button>`;
+  $('#again').onclick=()=>form(null,p);
+  $('#back').onclick=customers;
+  view.querySelectorAll('.job').forEach(b=>b.onclick=()=>detail(+b.dataset.id));
+}
+
+const everything=async table=>{
+  const rows=[];
+  for(;;){const part=ok(await db.from(table).select('*').order('id',{ascending:false}).range(rows.length,rows.length+999));rows.push(...part);if(part.length<1000)return rows}
+};
+const ymd=d=>/^\d{4}-\d\d-\d\d$/.test(d)?d:localDay(d);
+
+function monthData(m,jobs,papers){
+  const inMonth=d=>ymd(d).startsWith(m),byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
+  const paper=new Map(papers.map(d=>[d.id,d])),used=new Set();
+  const income=[],costs=[],waiting=[],vat=[];
+  jobs.forEach(j=>{
+    receipts(j).filter(r=>!r.test&&inMonth(r.date)).forEach(r=>income.push({date:ymd(r.date),no:'Receipt '+r.no,who:j.customer,what:'Invoice '+j.num,a:r.a}));
+    if(j.status!=='quoted'&&vatOf(j)&&inMonth(j.date))vat.push({date:ymd(j.date),no:'Invoice '+j.num,who:j.customer,what:'VAT included in '+money(total(j)),a:vatOf(j)});
+    (j.costs||[]).forEach(c=>{
+      const d=paper.get(c.doc);if(d)used.add(d.id);
+      const when=d?d.doc_date||d.created_at:c.date||j.date;
+      if(inMonth(when))costs.push({date:ymd(when),no:'Job '+j.num,who:c.d,what:'Job for '+j.customer,a:c.a});
+    });
+  });
+  papers.filter(d=>!used.has(d.id)&&inMonth(d.doc_date||d.created_at)).forEach(d=>(d.kind==='invoice'?waiting:costs).push({date:ymd(d.doc_date||d.created_at),no:d.kind==='invoice'?'Supplier invoice':'Receipt',who:d.shop,what:'Not on a job',a:+d.amount}));
+  return {income:income.sort(byDate),costs:costs.sort(byDate),waiting:waiting.sort(byDate),vat:vat.sort(byDate)};
+}
+
+// Text starting with = + - or @ could run as a formula in Excel, so it gets a leading apostrophe.
+const cell=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+const monthFile=r=>[['Type','Date','Number','Name','Details','Amount (R)'],...[['Money in',r.income],['Cost',r.costs],['Supplier invoice, not counted',r.waiting],['VAT on invoice',r.vat]].flatMap(([type,list])=>list.map(x=>[type,x.date,x.no,x.who,x.what,x.a.toFixed(2)]))].map(row=>row.map(cell).join(',')).join('\r\n');
+
+async function report(m=localDay(new Date()).slice(0,7)){
+  view.innerHTML='<h2>Monthly report</h2><p class="muted">Loading…</p>';
+  const box=view.firstChild;
+  let jobs,papers;
+  try{[jobs,papers]=await Promise.all([everything('quotapay_jobs'),everything('quotapay_docs')])}
+  catch(e){if(box.isConnected)home();return}
+  if(!box.isConnected)return;
+  const draw=()=>{
+    const r=monthData(m,jobs,papers),left=cents(add(r.income)-add(r.costs)),title=new Date(m+'-01T12:00').toLocaleDateString('en-ZA',{month:'long',year:'numeric'});
+    const list=(name,rows)=>`<h2 style="margin-top:20px">${name}</h2>${rows.length?`<div class="card">${rows.map(x=>`<div class="row" style="padding:5px 0"><span>${esc(x.who)}<br><small>${x.date} · ${esc(x.no)}</small></span><span>${money(x.a)}</span></div>`).join('')}<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><b>Total</b><b>${money(add(rows))}</b></div></div>`:'<p class="muted">Nothing this month.</p>'}`;
+    view.innerHTML=`<h2>Report for ${title}</h2><p><b>${esc(data.biz.name)}</b></p>
+      <div class="noprint"><label for="m">Month</label><select id="m">${months(jobs,papers,m).map(x=>`<option value="${x}"${x===m?' selected':''}>${new Date(x+'-01T12:00').toLocaleDateString('en-ZA',{month:'long',year:'numeric'})}</option>`).join('')}</select></div>
+      <div class="card" style="margin-top:12px"><div class="row"><span>Money in</span><b>${money(add(r.income))}</b></div><div class="row"><span>Costs</span><b>${money(add(r.costs))}</b></div>
+      <div class="row"><b>${left<0?'Short by':'Left over'}</b><span class="total">${money(Math.abs(left))}</span></div>
+      ${r.vat.length?`<div class="row"><span>VAT on invoices this month</span><b>${money(add(r.vat))}</b></div>`:''}</div>
+      <div class="noprint"><button class="btn green" id="save">Download for my accountant</button><button class="btn plain" id="print">Print or save as PDF</button></div>
+      ${list('Money in',r.income)}${list('Costs',r.costs)}
+      ${r.waiting.length?list('Supplier invoices not counted',r.waiting)+'<p class="muted">These are not on a job. They are left out so that an invoice and its receipt do not count twice.</p>':''}
+      ${r.vat.length?list('VAT on invoices',r.vat):''}
+      <p class="muted">Based only on what you saved in QuotaPay. Test payments are left out. This is not a tax return: your accountant decides what to claim.</p>
+      <button class="btn plain noprint" id="back">Back</button>`;
+    $('#m').onchange=()=>{m=$('#m').value;draw()};
+    $('#back').onclick=home;
+    $('#print').onclick=()=>window.print();
+    $('#save').onclick=async()=>{
+      const file=new File(['\ufeff'+monthFile(r)],`QuotaPay ${m}.csv`,{type:'text/csv'});
+      if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
+      }
+      const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+    };
+  };
+  draw();
+}
+const months=(jobs,papers,m)=>[...new Set([m,localDay(new Date()).slice(0,7),...jobs.flatMap(j=>[ymd(j.date),...receipts(j).map(r=>ymd(r.date)),...(j.costs||[]).filter(c=>c.date).map(c=>ymd(c.date))]),...papers.map(d=>ymd(d.doc_date||d.created_at))].map(x=>x.slice(0,7)))].sort().reverse();
+
 function home(){
-  const late=data.jobs.filter(j=>j.status==='accepted'&&age(j)>=7).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const due=followUps();
   const owed=data.jobs.filter(j=>j.status==='accepted').reduce((t,j)=>t+owing(j),0);
   const got=data.jobs.reduce((t,j)=>t+received(j),0);
   const costed=data.jobs.filter(j=>j.status==='paid'&&(j.costs||[]).length);
@@ -88,23 +246,40 @@ function home(){
     <div class="card"><small>Received</small><b style="color:var(--green)">${money(got)}</b></div></div>
     ${costed.length?`<div class="card"><div class="row"><span>Profit on ${costed.length} paid job(s) with costs</span><b>${money(costed.reduce((t,j)=>t+profit(j),0))}</b></div></div>`:''}
     <button class="btn green" id="new">+ New quote</button>
-    <button class="btn plain" id="scan">Scan a receipt or invoice</button>
-    ${late.length?`<h2 style="margin-top:20px">Overdue (${late.length})</h2>${late.map(card).join('')}`:''}
+    <div class="two"><button class="btn plain" data-scan="receipt">Scan receipt</button><button class="btn plain" data-scan="invoice">Scan invoice</button></div>
+    <div class="two"><button class="btn plain" id="docs">Receipts and invoices</button><button class="btn plain" id="people_">Customers</button></div>
+    <button class="btn plain" id="month">Monthly report</button>
+    ${due.length?`<h2 style="margin-top:20px">Follow up (${due.length})</h2>${due.map(j=>`<div class="card"><button class="link job" data-id="${j.id}" style="color:inherit;padding:0"><div class="row"><b>${esc(j.customer)}</b><b>${money(j.status==='quoted'?total(j):owing(j))}</b></div>
+      <small>${j.status==='quoted'?`Quote #${j.num}: no answer after ${age(j)} days`:`Invoice #${j.num}: not fully paid after ${age(j)} days`}</small></button>
+      <div class="two"><button class="btn green" data-nudge="${j.id}">Send message</button><button class="btn plain" data-later="${j.id}">Not now</button></div></div>`).join('')}`:''}
     <h2 style="margin-top:20px">All jobs</h2>
     ${data.jobs.map(card).join('')||'<p class="muted">No jobs yet.</p>'}`;
   $('#new').onclick=()=>form();
-  $('#scan').onclick=()=>scan();
+  view.querySelectorAll('[data-scan]').forEach(b=>b.onclick=()=>scan(b.dataset.scan));
+  $('#docs').onclick=()=>docs('receipt');
+  $('#people_').onclick=customers;
+  $('#month').onclick=()=>report();
+  const nudge=(b,send)=>async()=>{
+    const j=data.jobs.find(x=>x.id===+(b.dataset.nudge||b.dataset.later));
+    b.disabled=true;
+    if(send)openWhatsapp(j,j.status==='quoted'?followText(j):message(j));
+    await update(j,{followed:new Date().toISOString()});home();
+  };
+  view.querySelectorAll('[data-nudge]').forEach(b=>b.onclick=nudge(b,true));
+  view.querySelectorAll('[data-later]').forEach(b=>b.onclick=nudge(b,false));
   view.querySelectorAll('.job').forEach(b=>b.onclick=()=>detail(+b.dataset.id));
 }
 
-function form(job){
+function form(job,preset){
   const line='<div class="items"><input class="d" list="work" placeholder="What is the work?" aria-label="Description"><input class="a" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands" aria-label="Amount"></div>';
   const customers=new Map(),prices=new Map();
   [...data.jobs].reverse().forEach(j=>{customers.set(j.customer,j.phone||customers.get(j.customer)||'');j.items.forEach(i=>prices.set(i.d,i.a))});
   view.innerHTML=`<h2>${job?'Edit quote #'+job.num:'New quote'}</h2><form id="f">
     <label for="c">Customer name</label><input id="c" list="people" autocomplete="off" required>
     <label for="p">WhatsApp number (optional)</label><input id="p" type="tel" placeholder="082 123 4567">
-    <label>Work and price</label><div id="lines">${line}</div>
+    ${data.biz.vat_no?`<label for="ad">Customer's address (needed on tax invoices above R5 000)</label><textarea id="ad" rows="2" maxlength="200"></textarea>
+    <label for="cv">Customer's VAT number (if they have one)</label><input id="cv" maxlength="20" inputmode="numeric">`:''}
+    <label>Work and price${data.biz.vat_no?' (type prices including VAT)':''}</label><div id="lines">${line}</div>
     <button type="button" class="btn plain" id="add">+ Add line</button>
     <datalist id="people">${[...customers.keys()].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
     <datalist id="work">${[...prices.keys()].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
@@ -119,6 +294,9 @@ function form(job){
     $('#lines').innerHTML=line.repeat(job.items.length);
     view.querySelectorAll('.items').forEach((r,i)=>{r.querySelector('.d').value=job.items[i].d;r.querySelector('.a').value=job.items[i].a});
   }
+  const from=job||preset;
+  if(preset){$('#c').value=preset.customer;$('#p').value=preset.phone}
+  if(from&&$('#ad')){$('#ad').value=from.customer_address||'';$('#cv').value=from.customer_vat||''}
   $('#c').onchange=()=>{const n=customers.get($('#c').value);if(n&&!$('#p').value)$('#p').value=n};
   $('#lines').onchange=e=>{
     if(!e.target.classList.contains('d'))return;
@@ -134,7 +312,8 @@ function form(job){
     try{
       const deposit=cents(parseFloat($('#dep').value)||0);
     if(deposit<0||deposit>add(items)){$('#err').textContent='The deposit cannot be more than the total.';return}
-    const fields={customer,phone:$('#p').value.trim(),items,deposit};
+    const fields={customer,phone:$('#p').value.trim(),items,deposit,vat_no:data.biz.vat_no||'',vat_rate:data.biz.vat_no?VAT:0};
+    if($('#ad'))Object.assign(fields,{customer_address:$('#ad').value.trim(),customer_vat:$('#cv').value.trim()});
       if(job){await update(job,fields);return detail(job.id)}
       const j=ok(await db.from('quotapay_jobs').insert(fields).select().single());
       data.jobs.unshift(j);detail(j.id);
@@ -153,27 +332,42 @@ function message(j){
   const dep=cents(Math.min(+j.deposit||0,total(j))-received(j));
   if(j.status==='accepted'&&dep>0)return `${who}\n\nThank you for accepting. Please pay the deposit of ${money(dep)} on invoice #${j.num} from ${from} so that we can start.${pay}\n\nThank you!${sign}`;
   if(j.status==='accepted')return `${who}\n\nA friendly reminder that invoice #${j.num} from ${from} for ${money(total(j))} has ${money(owing(j))} still to pay.${pay}\n\nThank you!${sign}`;
-  return `${who}\n\nWe received your payment of ${money(total(j))} for invoice #${j.num}. Thank you!\n${from}`;
+  return receiptText(j,receipts(j).pop());
 }
 
-function whatsapp(j){
+// Every payment a customer makes has a receipt. Older paid jobs have no payment list, so they get one for the full amount.
+const receipts=j=>((j.payments||[]).length?j.payments:j.status==='paid'?[{a:total(j),date:j.paid_date||j.date}]:[]).map((p,i)=>({...p,i,no:j.num+'-'+(i+1)}));
+const receiptText=(j,r)=>`Hi ${j.customer},\n\nReceipt #${r.no} from ${data.biz.name}\nReceived: ${money(r.a)} on ${shortDate(r.date)}\nFor: invoice #${j.num}\n${owing(j)?'Still to pay: '+money(owing(j)):'Paid in full'}\n\nView it here: ${here()}?q=${j.token}\n\nThank you!${data.biz.phone?'\n'+data.biz.phone:''}`;
+const shortDate=d=>new Date(d).toLocaleDateString('en-ZA');
+async function sendReceipt(j,r){
+  const payments=receipts(j).map(({i,no,...p})=>i===r.i?{...p,sent:new Date().toISOString()}:p);
+  const saving=update(j,{payments});
+  openWhatsapp(j,receiptText(j,r));
+  await saving;
+}
+
+const whatsapp=j=>openWhatsapp(j,message(j));
+function openWhatsapp(j,text){
   let n=j.phone.replace(/\D/g,'');
   if(n.startsWith('0'))n='27'+n.slice(1);
-  window.open(`https://wa.me/${n}?text=${encodeURIComponent(message(j))}`,'_blank','noopener');
+  window.open(`https://wa.me/${n}?text=${encodeURIComponent(text)}`,'_blank','noopener');
 }
+
+const receiptRow=r=>`<div class="row" style="margin-top:8px"><span>#${r.no} · ${money(r.a)}<br><small>${shortDate(r.date)} · ${r.test?'Test payment':r.sent?'Sent '+shortDate(r.sent):'Not sent yet'}</small></span>${r.test?'':`<button class="link" data-rc="${r.i}">${r.sent?'Send again':'Send'}</button>`}</div>`;
 
 function detail(id){
   const j=data.jobs.find(x=>x.id===id);
-  const send={quoted:'Send quote on WhatsApp',accepted:'Send reminder on WhatsApp',paid:'Send thank-you on WhatsApp'}[j.status];
+  const send={quoted:'Send quote on WhatsApp',accepted:'Send reminder on WhatsApp',paid:'Send receipt on WhatsApp'}[j.status];
   view.innerHTML=`<div class="card">
     ${data.biz.logo?`<img class="logo" src="${esc(data.biz.logo)}" alt="">`:''}
     <div class="row"><b>${esc(data.biz.name)}</b><span class="tag ${j.status}">${labels[j.status]}</span></div>
-    ${data.biz.phone?`<small>${esc(data.biz.phone)}</small>`:''}
-    <h2>${ref(j)}</h2>
-    <p>For ${esc(j.customer)}<br><small>${new Date(j.date).toLocaleDateString('en-ZA')} · ${age(j)} day(s) ago</small></p>
+    ${bizLines(j,data.biz)}
+    <h2>${heading(j,j.num)}</h2>
+    <p>For ${esc(j.customer)}${customerLines(j)}<br><small>${new Date(j.date).toLocaleDateString('en-ZA')} · ${age(j)} day(s) ago</small></p>
     ${j.items.map(i=>`<div class="row"><span>${esc(i.d)}</span><span>${money(i.a)}</span></div>`).join('')}
     <hr style="border:0;border-top:1px solid var(--line)">
-    <div class="row"><span>Total</span><span class="total">${money(total(j))}</span></div>
+    ${vatLines(j)}
+    <div class="row"><span>Total${vatOf(j)?' including VAT':''}</span><span class="total">${money(total(j))}</span></div>
     ${+j.deposit&&j.status!=='paid'?`<div class="row"><span>Deposit to start</span><span>${money(+j.deposit)}</span></div>`:''}
     ${add(j.payments)?`<div class="row"><span>Received</span><span>${money(add(j.payments))}</span></div><div class="row"><b>Still to pay</b><b>${money(owing(j))}</b></div>`:''}
     ${(j.payments||[]).some(p=>p.test)?'<p class="warn">Includes a test payment. No real money was received for it.</p>':''}
@@ -181,12 +375,17 @@ function detail(id){
     <div class="noprint">
     ${j.status==='accepted'?`<label for="amt">Payment received (deposit or part)</label><input id="amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands"><button class="btn plain" id="record">Record payment</button>`:''}
     ${j.status==='accepted'?`<label for="l">Payment link from Yoco or another provider (optional)</label><input id="l" type="url" placeholder="https://" value="${esc(j.link)}">`:''}
+    ${vatOf(j)&&j.status!=='quoted'?`${total(j)>5000&&!j.customer_address?'<p class="warn">Tax invoices above R5 000 need your customer\'s address, and their VAT number if they have one.</p>':''}
+      <label for="cad">Customer's address</label><textarea id="cad" rows="2" maxlength="200">${esc(j.customer_address)}</textarea>
+      <label for="cvn">Customer's VAT number (if they have one)</label><input id="cvn" maxlength="20" inputmode="numeric" value="${esc(j.customer_vat)}">
+      <button class="btn plain" id="cust">Save customer details</button>`:''}
     <button class="btn" id="send">${send}</button>
     ${j.status==='quoted'?'<button class="btn green" id="next">Customer accepted</button>':''}
     ${j.status==='accepted'?'<button class="btn green" id="next">Mark as paid</button>':''}
     ${j.status==='quoted'?'<button class="btn plain" id="edit">Edit quote</button>':''}
     <button class="btn plain" id="print">Print or save as PDF</button>
     <button class="btn plain" id="back">Back</button>
+    ${receipts(j).length?`<div class="card" style="margin-top:14px"><b>Receipts for this customer</b>${receipts(j).map(receiptRow).join('')}</div>`:''}
     <div class="card" style="margin-top:14px"><b>My costs and profit</b><br><small>Only you see this.</small>
       ${(j.costs||[]).map((c,i)=>`<div class="row"><span>${esc(c.d)}</span><span>${money(c.a)} <button class="link" data-cost="${i}" aria-label="Remove cost">✕</button></span></div>`).join('')}
       <div class="items" style="margin-top:8px"><input id="cd" list="kinds" placeholder="Materials, transport, helper" aria-label="Cost"><input id="ca" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands" aria-label="Cost amount"></div>
@@ -195,12 +394,12 @@ function detail(id){
       <button class="btn plain" id="scancost">Scan a receipt or invoice</button>
       ${(j.costs||[]).length?`<div class="row" style="margin-top:8px"><b>${profit(j)<0?'Loss':'Profit'} on this job</b><b>${money(Math.abs(profit(j)))}</b></div>`:''}</div>
     <button class="link" id="del">Delete this job</button></div>`;
-  $('#scancost').onclick=()=>scan(id);
+  $('#scancost').onclick=()=>scan('receipt',id);
   $('#addcost').onclick=async()=>{
     const d=$('#cd').value.trim(),a=cents(parseFloat($('#ca').value));
     if(!d||!(a>0)){alert('Enter what the cost was and the amount.');return}
     $('#addcost').disabled=true;
-    await update(j,{costs:[...(j.costs||[]),{d,a}]});detail(id);
+    await update(j,{costs:[...(j.costs||[]),{d,a,date:new Date().toISOString()}]});detail(id);
   };
   view.querySelectorAll('[data-cost]').forEach(b=>b.onclick=async()=>{await update(j,{costs:j.costs.filter((c,i)=>i!==+b.dataset.cost)});detail(id)});
   const pay=async a=>{
@@ -214,10 +413,18 @@ function detail(id){
     if(!(a>0)||a>owing(j)){alert('Enter an amount up to '+money(owing(j))+'.');return}
     record.disabled=true;pay(a);
   };
+  const cust=$('#cust');
+  if(cust)cust.onclick=async()=>{cust.disabled=true;await update(j,{customer_address:$('#cad').value.trim(),customer_vat:$('#cvn').value.trim()});detail(id)};
   const l=$('#l');
   if(l)l.oninput=()=>{const v=l.value.trim();j.link=/^https:\/\/\S+$/.test(v)?v:''};
   if(l)l.onchange=()=>update(j,{link:j.link});
-  $('#send').onclick=()=>whatsapp(j);
+  $('#send').onclick=async()=>{
+    if(j.status!=='paid'){whatsapp(j);return update(j,{followed:new Date().toISOString()})}
+    const last=receipts(j).filter(r=>!r.test).pop();
+    if(!last){alert('This job only has a test payment, so there is no receipt to send.');return}
+    await sendReceipt(j,last);detail(id);
+  };
+  view.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{b.disabled=true;await sendReceipt(j,receipts(j)[+b.dataset.rc]);detail(id)});
   const next=$('#next');
   if(next)next.onclick=async()=>{
     next.disabled=true;
@@ -228,7 +435,28 @@ function detail(id){
   if(edit)edit.onclick=()=>form(j);
   $('#print').onclick=()=>window.print();
   $('#back').onclick=home;
-  $('#del').onclick=async()=>{if(confirm('Delete this job?')){ok(await db.from('quotapay_jobs').delete().eq('id',id));data.jobs=data.jobs.filter(x=>x.id!==id);home()}};
+  $('#del').onclick=async()=>{if(confirm(vatOf(j)&&j.status!=='quoted'?'This is a tax invoice, and tax records normally have to be kept for five years. Print or save it first. Delete it anyway?':'Delete this job?')){ok(await db.from('quotapay_jobs').delete().eq('id',id));data.jobs=data.jobs.filter(x=>x.id!==id);home()}};
+}
+
+// Finds the date on a slip. South African slips put the day first. Never picks a date in the future.
+function readDate(lines){
+  const today=localDay(new Date()),found=[];
+  const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const put=(y,m,d,top)=>{
+    y=+y;m=+m;d=+d;if(y<100)y+=2000;
+    const t=new Date(y,m-1,d);
+    if(y<2000||t.getMonth()!==m-1||t.getDate()!==d)return;
+    const v=localDay(t);if(v<=today)found.push({v,top});
+  };
+  lines.forEach(l=>{
+    if(/expir|valid|due|vat\s*(no|reg)|tel/i.test(l))return;
+    const top=/date/i.test(l);
+    for(const m of l.matchAll(/(?<!\d)(20\d\d)\s?[-/.]\s?(\d{1,2})\s?[-/.]\s?(\d{1,2})(?!\d)/g))put(m[1],m[2],m[3],top);
+    for(const m of l.matchAll(/(?<![\d/.-])(\d{1,2})\s?[-/.]\s?(\d{1,2})\s?[-/.]\s?(20\d\d|\d\d)(?![\d])/g)){put(m[3],m[2],m[1],top);if(m[3].length===2)put(m[1],m[2],m[3],top)}
+    for(const m of l.matchAll(/(?<!\d)(\d{1,2})[ -]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ ,.'-]*(20\d\d|\d\d)(?!\d)/gi))put(m[3],months.indexOf(m[2].toLowerCase())+1,m[1],top);
+  });
+  const list=found.some(f=>f.top)?found.filter(f=>f.top):found;
+  return list.map(f=>f.v).sort().pop()||'';
 }
 
 // Reads the shop name and total from the text on a slip. The user always checks both before saving.
@@ -247,59 +475,173 @@ function readSlip(text){
   }
   if(!best)best=Math.max(0,...lines.filter(l=>!skip.test(l)).flatMap(amounts));
   const shop=lines.find(l=>(l.match(/[a-z]/gi)||[]).length>=4&&!/^(tax|vat|invoice|receipt|date|tel|slip)\b/i.test(l))||'';
-  return {shop:shop.replace(/[^\p{L}\p{N}&'. -]/gu,'').trim().slice(0,60),amount:best};
+  return {date:readDate(lines),shop:shop.replace(/[^\p{L}\p{N}&'. -]/gu,'').trim().slice(0,60),amount:best};
 }
 
 const loadReader=()=>window.Tesseract?Promise.resolve():new Promise((done,fail)=>{
   const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';t.onload=done;t.onerror=()=>{t.remove();fail(new Error('offline'))};document.head.append(t);
 });
 
-function scan(jobId){
-  if(!data.jobs.length){alert('Create a quote first, so that the cost has a job to go to.');return}
-  const back=()=>jobId?detail(jobId):home();
-  view.innerHTML=`<h2>Scan a receipt or invoice</h2>
-    <p class="muted">Take a clear photo of a slip or supplier invoice. It is read on this phone. The picture is not uploaded or kept, so keep the original.</p>
-    <label for="pic">Photo</label><input id="pic" type="file" accept="image/*">
+const kinds={receipt:'Scanned receipts',invoice:'Scanned invoices',sent:'Receipts sent',received:'Receipts received'};
+
+function scan(kind,jobId){
+  const got=kind==='received',back=()=>jobId?detail(jobId):docs(kind);
+  view.innerHTML=`<h2>${got?'Add a receipt you received':kind==='invoice'?'Scan an invoice':'Scan a receipt'}</h2>
+    <p class="muted">${got?'Choose a picture or PDF that someone sent you.':'Lay it flat in good light and fill the screen with it.'} The app reads the details for you to check.</p>
+    ${got?'':'<button class="btn green" id="opencam">Open camera</button>'}
+    <button class="btn ${got?'green':'plain'}" id="openfile">Choose from my phone</button>
+    <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+    <input id="file" type="file" accept="image/*,application/pdf" hidden>
     <p class="muted" id="msg" role="status"></p>
     <img id="shot" alt="Your photo" hidden style="max-width:100%;max-height:320px;border-radius:10px">
-    <form id="sf" hidden><label for="sd">Bought from</label><input id="sd" maxlength="80">
-      <label for="sa">Total paid</label><input id="sa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands">
-      <label for="sj">For which job?</label><select id="sj">${data.jobs.map(j=>`<option value="${j.id}"${j.id===jobId?' selected':''}>#${j.num} ${esc(j.customer)}: ${esc(j.items[0].d)}</option>`).join('')}</select>
-      <button class="btn green">Save as a job cost</button></form>
+    <form id="sf" hidden>
+      <label for="sk">Save in</label><select id="sk">${['receipt','invoice','received'].map(k=>`<option value="${k}"${k===kind?' selected':''}>${kinds[k]}</option>`).join('')}</select>
+      <label for="sd">From (shop or business)</label><input id="sd" maxlength="80">
+      <label for="sa">Total</label><input id="sa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands">
+      <label for="dt">Date on it</label><input id="dt" type="date" max="${localDay(new Date())}">
+      <label for="sj">Add as a cost on a job (optional)</label><select id="sj"><option value="">No job</option>${data.jobs.map(j=>`<option value="${j.id}"${j.id===jobId?' selected':''}>#${j.num} ${esc(j.customer)}: ${esc(j.items[0].d)}</option>`).join('')}</select>
+      <p class="muted">Have both the invoice and the receipt for one purchase? Add only one of them to the job, or the cost counts twice.</p>
+      <button class="btn green">Save</button></form>
     <button class="btn plain" id="back">Back</button>`;
   $('#back').onclick=back;
-  let turn=0;
-  $('#pic').onchange=async()=>{
-    const f=$('#pic').files[0],mine=++turn,here_=$('#pic');if(!f)return;
-    const still=()=>mine===turn&&here_.isConnected;
-    $('#msg').textContent='Reading… the first time takes longer.';$('#sf').hidden=true;
+  const form=$('#sf'),msg=$('#msg');
+  let turn=0,picked=null;
+  const read=async input=>{
+    const f=input.files[0];if(!f)return;
+    input.value='';
+    const mine=++turn,still=()=>mine===turn&&form.isConnected;
+    picked=null;form.hidden=true;$('#shot').hidden=true;
+    $('#sd').value=$('#sa').value=$('#dt').value='';
+    if(f.type==='application/pdf'){
+      if(f.size>6e6){msg.textContent='That PDF is too big. The limit is 6 MB.';return}
+      picked={blob:f,type:'application/pdf',end:'.pdf'};form.hidden=false;
+      msg.textContent='PDF added. Please type in the details.';return;
+    }
+    msg.textContent='Reading… the first time takes longer.';
     let worker;
     try{
       const img=await createImageBitmap(f),k=Math.min(1,2000/Math.max(img.width,img.height)),c=document.createElement('canvas');
-      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-      const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.drawImage(img,0,0,c.width,c.height);
+      c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));
       if(!still())return;
-      $('#shot').src=c.toDataURL('image/jpeg',.7);$('#shot').hidden=false;
+      if(!blob)throw new Error('no picture');
+      picked={blob,type:'image/jpeg',end:'.jpg'};
+      $('#shot').src=c.toDataURL('image/jpeg',.6);$('#shot').hidden=false;
+      x.filter='grayscale(1) contrast(1.3)';x.drawImage(img,0,0,c.width,c.height);
       await loadReader();
       worker=await Tesseract.createWorker('eng');
       const {data:{text}}=await worker.recognize(c);
       if(!still())return;
-      const got=readSlip(text);
-      $('#sd').value=got.shop;$('#sa').value=got.amount?got.amount.toFixed(2):'';
-      $('#msg').textContent=got.amount?'Please check the shop and total before saving.':'I could not find the total. Please type it in.';
+      const r=readSlip(text);
+      $('#sd').value=r.shop;$('#sa').value=r.amount?r.amount.toFixed(2):'';$('#dt').value=r.date;
+      const missing=[!r.shop&&'shop',!r.amount&&'total',!r.date&&'date'].filter(Boolean);
+      msg.textContent=missing.length?`I could not find the ${missing.join(' or the ')}. Please fill that in and check the rest.`:'Please check the shop, total and date before saving.';
     }catch(e){
-      if(!still())return;
-      $('#sd').value='';$('#sa').value='';
-      $('#msg').textContent='That photo could not be read. Type the details in, or try another photo.';
-    }finally{if(worker)worker.terminate();if(still())$('#sf').hidden=false}
+      if(still())msg.textContent=picked?'I could not read that photo. Type the details in, or take another one.':'That picture could not be opened. Please try another one.';
+    }finally{if(worker)worker.terminate();if(still())form.hidden=!picked}
   };
-  $('#sf').onsubmit=async e=>{
+  $('#cam').onchange=e=>read(e.target);
+  $('#file').onchange=e=>read(e.target);
+  $('#openfile').onclick=()=>$('#file').click();
+  if(!got){$('#opencam').onclick=()=>$('#cam').click();$('#cam').click()}
+  form.onsubmit=async e=>{
     e.preventDefault();
-    const d=$('#sd').value.trim(),a=cents(parseFloat($('#sa').value)),j=data.jobs.find(x=>x.id===+$('#sj').value);
-    if(!d||!(a>0)){$('#msg').textContent='Enter where you bought it and the total.';return}
-    e.submitter&&(e.submitter.disabled=true);
-    await update(j,{costs:[...(j.costs||[]),{d,a}]});detail(j.id);
+    const s=$('#sd').value.trim(),amt=cents(parseFloat($('#sa').value)),d=$('#dt').value||null,k=$('#sk').value,jid=+$('#sj').value||null;
+    if(!s||!(amt>0)){msg.textContent='Enter who it is from and the total.';return}
+    const button=form.querySelector('button');button.disabled=true;msg.textContent='Saving…';
+    const file=picked,store=db.storage.from('quotapay-docs');
+    try{
+      const {data:{session}}=await db.auth.getSession();
+      if(!session)throw new Error('Please log in again.');
+      const path=session.user.id+'/'+crypto.randomUUID()+file.end;
+      const up=await store.upload(path,file.blob,{contentType:file.type});
+      if(up.error)throw up.error;
+      const r=await db.rpc('quotapay_doc_save',{k,s,amt,d,p:path,j:jid});
+      // Only clear the picture away when the database clearly said no. After a lost connection it may have saved.
+      if(r.error){if(r.error.code)await store.remove([path]);throw r.error}
+      const j=data.jobs.find(x=>x.id===jid);
+      if(j)j.costs=[...(j.costs||[]),{d:s,a:amt,doc:r.data.id}];
+      if(jobId&&jid===jobId)detail(jobId);else docs(k);
+    }catch(err){msg.textContent='Not saved. Check your connection, then look in Receipts and invoices before trying again.';button.disabled=false}
   };
+}
+
+function docs(kind){
+  const sent=kind==='sent';
+  view.innerHTML=`<h2>Receipts and invoices</h2>
+    <div class="two">${Object.entries(kinds).map(([k,v])=>`<button class="btn plain${k===kind?' on':''}" data-kind="${k}" aria-pressed="${k===kind}">${v}</button>`).join('')}</div>
+    ${sent?'<p class="muted">Receipts for payments your customers made to you.</p>':`<button class="btn green" id="more">${{receipt:'Scan receipt',invoice:'Scan invoice',received:'Add a receipt you received'}[kind]}</button>`}
+    <div class="card" style="margin-top:14px"><label for="by">Filter by</label><select id="by"><option value="on">${sent?'Payment date':'Date on the '+(kind==='invoice'?'invoice':'receipt')}</option><option value="up">${sent?'Date sent':'Date uploaded'}</option></select>
+      <div class="two"><div><label for="from">From</label><input id="from" type="date"></div><div><label for="to">To</label><input id="to" type="date"></div></div>
+      <button class="link" id="clear" style="margin-top:8px">Clear dates</button></div>
+    <div id="list" aria-live="polite"></div>
+    <button class="btn plain" id="back">Back</button>`;
+  $('#back').onclick=home;
+  view.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>docs(b.dataset.kind));
+  if(!sent)$('#more').onclick=()=>scan(kind);
+  const box=$('#list');
+  let turn=0;
+  const show=async()=>{
+    const mine=++turn,by=$('#by').value,from=$('#from').value,to=$('#to').value;
+    if(from&&to&&from>to){box.innerHTML='<p class="muted">The From date is after the To date.</p>';return}
+    box.innerHTML='<p class="muted">Loading…</p>';
+    const none=`<p class="muted">${from||to?'Nothing in these dates.':'Nothing here yet.'}</p>`;
+    const sum=(n,list)=>`<div class="row" style="margin-bottom:8px"><small>${n} found</small><b>${money(add(list))}</b></div>`;
+    if(sent){
+      const r=await db.from('quotapay_jobs').select('*').order('id',{ascending:false});
+      if(mine!==turn||!box.isConnected)return;
+      if(r.error){box.innerHTML='<p class="muted">Could not load. Check your connection.</p>';return}
+      data.jobs=r.data;
+      const when=x=>by==='up'?x.r.sent:x.r.date;
+      const list=data.jobs.flatMap(j=>receipts(j).map(r=>({j,r}))).filter(x=>{
+        const w=when(x);if(!w)return !from&&!to;
+        const d=localDay(w);return(!from||d>=from)&&(!to||d<=to);
+      }).sort((x,y)=>new Date(when(y)||0)-new Date(when(x)||0));
+      box.innerHTML=list.length?sum(list.length,list.filter(x=>!x.r.test).map(x=>x.r))+list.map((x,i)=>`<div class="card"><b>${esc(x.j.customer)}</b>${receiptRow({...x.r,i})}</div>`).join(''):none;
+      box.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{const x=list[+b.dataset.rc];b.disabled=true;await sendReceipt(x.j,x.r);if(box.isConnected)show()});
+      return;
+    }
+    const col=by==='up'?'created_at':'doc_date';
+    let q=db.from('quotapay_docs').select('*').eq('kind',kind);
+    if(from)q=q.gte(col,by==='up'?new Date(from+'T00:00').toISOString():from);
+    if(to){const end=new Date(to+'T00:00');end.setDate(end.getDate()+1);q=by==='up'?q.lt(col,end.toISOString()):q.lte(col,to)}
+    const r=await q.order(col,{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(500);
+    if(mine!==turn||!box.isConnected)return;
+    if(r.error){box.innerHTML='<p class="muted">Could not load. Check your connection.</p>';return}
+    const list=r.data.map(d=>({...d,a:+d.amount}));
+    box.innerHTML=(list.length?sum(list.length,list)+(list.length===500?'<p class="muted">Showing the newest 500. Choose dates to see older ones.</p>':''):none)
+      +list.map((d,i)=>`<button class="card job" data-doc="${i}"><div class="row"><b>${esc(d.shop)}</b><b>${money(d.a)}</b></div><small>${d.doc_date?'Dated '+d.doc_date:'No date on it'} · Uploaded ${localDay(d.created_at)}</small></button>`).join('')
+      +((from||to)&&by==='on'?'<p class="muted">Items saved without a date are not shown while you filter by this date.</p>':'');
+    box.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>docView(list[+b.dataset.doc]));
+  };
+  $('#by').onchange=$('#from').onchange=$('#to').onchange=show;
+  $('#clear').onclick=()=>{$('#from').value=$('#to').value='';show()};
+  show();
+}
+
+async function docView(d){
+  const j=data.jobs.find(x=>x.id===d.job_id),store=db.storage.from('quotapay-docs');
+  view.innerHTML=`<div class="card"><div class="row"><b>${esc(d.shop)}</b><span class="total">${money(+d.amount)}</span></div>
+    <div class="row"><span>Date on it</span><span>${d.doc_date||'None'}</span></div>
+    <div class="row"><span>Uploaded</span><span>${localDay(d.created_at)}</span></div>
+    ${j?`<div class="row"><span>Job</span><span>#${j.num} ${esc(j.customer)}</span></div>`:''}</div>
+    <div id="pic" class="muted">Loading the picture…</div>
+    <button class="btn plain" id="back">Back</button>
+    <button class="link noprint" id="del">Delete</button>`;
+  const pic=$('#pic');
+  $('#back').onclick=()=>docs(d.kind);
+  $('#del').onclick=async()=>{
+    if(!confirm('Delete this and its picture'+(j?', and the cost it added to job #'+j.num:'')+'? This cannot be undone.'))return;
+    $('#del').disabled=true;
+    ok(await store.remove([d.path]));
+    ok(await db.rpc('quotapay_doc_delete',{doc:d.id}));
+    if(j)j.costs=(j.costs||[]).filter(c=>c.doc!==d.id);
+    docs(d.kind);
+  };
+  const r=await store.createSignedUrl(d.path,600);
+  if(!pic.isConnected)return;
+  pic.innerHTML=r.error?'The picture could not be loaded.':d.path.endsWith('.pdf')?`<a class="btn" href="${esc(r.data.signedUrl)}" target="_blank" rel="noopener noreferrer">Open PDF</a>`:`<img src="${esc(r.data.signedUrl)}" alt="Scan from ${esc(d.shop)}" style="max-width:100%;border-radius:10px">`;
 }
 
 const shrink=file=>new Promise((done,fail)=>{
@@ -319,6 +661,9 @@ $('#settingsBtn').onclick=()=>{
     <label for="n">Business name</label><input id="n" maxlength="80" value="${esc(data.biz.name)}">
     <label for="bp">Business phone (shown on quotes)</label><input id="bp" type="tel" maxlength="30" value="${esc(data.biz.phone)}">
     <label for="bk">Banking details (shown on quotes and invoices)</label><textarea id="bk" rows="4" maxlength="300" placeholder="Bank, account name, account number, branch code">${esc(data.biz.bank)}</textarea>
+    <label for="bv">VAT number (leave empty if you are not VAT registered)</label><input id="bv" inputmode="numeric" maxlength="10" placeholder="10 digits, starting with 4" value="${esc(data.biz.vat_no)}">
+    <label for="ba">Business address (needed on tax invoices)</label><textarea id="ba" rows="2" maxlength="200">${esc(data.biz.address)}</textarea>
+    <p class="muted">With a VAT number, new quotes show VAT and become tax invoices once accepted. For quotes you already sent, tap Edit quote and save again.</p>
     <label for="lg">Logo</label><img class="logo" id="pre" alt="Your logo"><input id="lg" type="file" accept="image/*">
     <button type="button" class="link" id="nologo">Remove logo</button>
     <p class="muted" id="msg" role="alert"></p>
@@ -358,14 +703,17 @@ $('#settingsBtn').onclick=()=>{
   };
   $('#nologo').onclick=()=>{logo='';$('#lg').value='';show()};
   $('#save').onclick=async()=>{
-    const biz={name:$('#n').value.trim(),phone:$('#bp').value.trim(),bank:$('#bk').value.trim(),logo};
+    const biz={name:$('#n').value.trim(),phone:$('#bp').value.trim(),bank:$('#bk').value.trim(),logo,vat_no:$('#bv').value.replace(/\s/g,''),address:$('#ba').value.trim()};
     if(!biz.name){$('#msg').textContent='Enter your business name.';return}
+    if(biz.vat_no&&!/^4\d{9}$/.test(biz.vat_no)){$('#msg').textContent='A VAT number has 10 digits and starts with 4.';return}
+    if(biz.vat_no&&!biz.address){$('#msg').textContent='Add your business address. Tax invoices must show it.';return}
     ok(await db.from('quotapay_businesses').upsert(biz));data.biz=biz;home();
   };
   $('#out').onclick=async()=>{await db.auth.signOut();location.reload()};
 };
 
 function newPassword(){
+  document.body.className='auth';
   view.innerHTML=`<h2>Choose a new password</h2><form id="r" novalidate>
     <label for="w">New password</label><input id="w" type="password" autocomplete="new-password">
     <p class="muted" id="msg" role="alert"></p>
@@ -430,11 +778,13 @@ async function publicQuote(token,waitFor){
   view.innerHTML=`${waitFor!==undefined?`<p class="warn" id="wait" role="status">${got>waitFor?'Payment received. Thank you!':'Checking your payment. This can take a minute…'}</p>`:''}
     <div class="card">
     ${q.biz.logo?`<img class="logo" src="${esc(q.biz.logo)}" alt="">`:''}
-    <div class="row"><b>${esc(q.biz.name)}</b><span class="tag ${q.status}">${{quoted:'Quote',accepted:'To pay',paid:'Paid'}[q.status]}</span></div><small>${esc(q.biz.phone)}</small>
-    <h2>${q.status==='quoted'?'Quote':'Invoice'} #${q.id}</h2><p>For ${esc(q.customer)}</p>
+    <div class="row"><b>${esc(q.biz.name)}</b><span class="tag ${q.status}">${{quoted:'Quote',accepted:'To pay',paid:'Paid'}[q.status]}</span></div>${bizLines(q,q.biz)}
+    <h2>${heading(q,q.id)}</h2><p>For ${esc(q.customer)}${customerLines(q)}<br><small>${shortDate(q.date)}</small></p>
     ${q.items.map(i=>`<div class="row"><span>${esc(i.d)}</span><span>${money(i.a)}</span></div>`).join('')}
-    <div class="row"><span>Total</span><span class="total">${money(sum)}</span></div>
+    ${vatLines(q)}
+    <div class="row"><span>Total${vatOf(q)?' including VAT':''}</span><span class="total">${money(sum)}</span></div>
     ${+q.deposit&&!paid?`<div class="row"><span>Deposit to start</span><span>${money(+q.deposit)}</span></div>`:''}
+    ${(q.payments||[]).map((p,i)=>`<div class="row"><span>Receipt #${q.id}-${i+1} · ${shortDate(p.date)}</span><span>${money(+p.a)}</span></div>`).join('')}
     ${got&&!paid?`<div class="row"><span>Received</span><span>${money(got)}</span></div><div class="row"><b>Still to pay</b><b>${money(left)}</b></div>`:''}</div>
     <div class="noprint">
     ${q.status==='quoted'?'<button class="btn green" id="yes">Accept quote</button>':''}
@@ -507,8 +857,55 @@ async function afterPaying(token){
   const w=$('#wait');if(w)w.textContent='We have not had confirmation yet. If you completed the payment, do not pay again: check back later or ask the business.';
 }
 
+// The first page visitors see.
+function welcome(){
+  document.body.className='welcome';
+  view.innerHTML=`<section class="band hero">
+      <div class="top"><div class="brand">${document.querySelector('header .brand').innerHTML}</div><button data-go="in">Log in</button></div>
+      <div class="split"><div><h1>Quote it.<br>Send it.<br>Get paid.</h1>
+        <p>QuotaPay is for plumbers, electricians, painters, builders and anyone who gets paid by the job. Send a quote on WhatsApp. Your customer accepts and pays from the same link.</p>
+        <button class="btn go" data-go="up">Create account</button>
+        <p class="under">Your customers don't need an account.</p></div>
+      <div class="slip" role="img" aria-label="Example of a paid QuotaPay invoice for R6 500">
+        <div class="row head"><div><b>Your business</b><br><small>Example invoice #12</small></div><small>For Thandi</small></div>
+        <div class="row"><span>New geyser</span><span>R5 200,00</span></div>
+        <div class="row"><span>Fitting</span><span>R1 300,00</span></div>
+        <div class="row sum"><b>Total</b><span class="total">R6 500,00</span></div>
+        <div class="stamp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 6"/></svg>Paid</div></div></div>
+    </section>
+    <section class="band"><h2>From quote to paid in three steps</h2>
+      <ol class="steps"><li><b>Make the quote</b>Type the work and the price on your phone. Add your logo and ask for a deposit if you need one.</li>
+      <li><b>Send it on WhatsApp</b>Your customer opens a link, sees the quote and taps Accept.</li>
+      <li><b>Get paid</b>They pay by bank transfer, or by card, Instant EFT and more if you connect PayFast. The money goes to your own account, not to us.</li></ol></section>
+    <section class="band mist"><h2>Know who owes you, and what you really earned</h2>
+      <div class="tools"><div><b>Never forget to follow up</b><p>Unanswered quotes and unpaid invoices are listed for you, with a message ready to send.</p></div>
+      <div><b>Scan your slips</b><p>Photograph a receipt. QuotaPay reads the shop, total and date, and you check them.</p></div>
+      <div><b>See the profit on each job</b><p>Add materials, transport and helpers to see what is left for you.</p></div>
+      <div><b>Hand your accountant one report</b><p>See each month's money in, costs and VAT, then download it.</p></div></div></section>
+    <section class="band last"><h2>Send your next quote with QuotaPay</h2><p>All you need is an email address and your business name.</p><button class="btn" data-go="up">Create account</button></section>
+    <footer class="band foot">QuotaPay is a test version, made in South Africa.<br><button class="link" id="privacy">Privacy</button></footer>`;
+  view.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{login(b.dataset.go==='up');scrollTo(0,0)});
+  $('#privacy').onclick=()=>{privacy(welcome);scrollTo(0,0)};
+}
+
+function privacy(back){
+  document.body.className='auth';
+    view.innerHTML=`<h2>Privacy</h2><div class="card">
+      <p>QuotaPay is a test version.</p>
+      <p><b>What we store:</b> your email or phone number (and your basic Google profile if you sign in with Google), business details, and your customers' names, phone numbers, job details and, on tax invoices, addresses and VAT numbers.</p>
+      <p><b>Why:</b> to make your quotes and invoices. We do not sell this information.</p>
+      <p><b>Where:</b> in a Supabase database hosted in the European Union (Ireland).</p>
+      <p><b>Quote links:</b> anyone who has a quote's link can see that quote, your business details and banking details.</p>
+      <p><b>Online payments:</b> PayFast handles these. We never see card details. We store your PayFast merchant details and which payments arrived.</p>
+      <p><b>Scanned receipts and invoices:</b> the text is read on your device. When you save, we store the picture or PDF and its details privately. Only your account can open them, until you delete them.</p>
+      <p><b>Your choices:</b> you can delete jobs in the app. To see, correct or delete other information, contact the person who invited you to QuotaPay.</p></div>
+      <button class="btn plain" id="back">Back</button>`;
+  $('#back').onclick=back;
+}
+
 function login(up){
-  view.innerHTML=`<h2>${up?'Create your account':'Quote it. Send it. Get paid.'}</h2><div id="social"></div><form id="a" novalidate>
+  document.body.className='auth';
+  view.innerHTML=`<h2>${up?'Create your account':'Welcome back'}</h2><div id="social"></div><form id="a" novalidate>
     <label for="e">Email</label><input id="e" type="email" autocomplete="email" required>
     <label for="w">Password</label><input id="w" type="password" minlength="6" autocomplete="${up?'new-password':'current-password'}" required>
     ${up?'<label for="w2">Type the password again</label><input id="w2" type="password" autocomplete="new-password">':''}
@@ -516,21 +913,10 @@ function login(up){
     <button class="btn green">${up?'Create account':'Log in'}</button>
     <button type="button" class="btn plain" id="swap">${up?'I already have an account':'Create account'}</button>
     ${up?'':'<button type="button" class="link" id="forgot">Forgot password?</button>'}</form>
-    <p class="muted">We store your customers' names, numbers and job details so you can quote and invoice them. <a href="#" id="privacy">Privacy</a></p>`;
-  $('#privacy').onclick=e=>{
-    e.preventDefault();
-    view.innerHTML=`<h2>Privacy</h2><div class="card">
-      <p>QuotaPay is a test version.</p>
-      <p><b>What we store:</b> your email or phone number (and your basic Google profile if you sign in with Google), business details, and your customers' names, phone numbers and job details.</p>
-      <p><b>Why:</b> to make your quotes and invoices. We do not sell this information.</p>
-      <p><b>Where:</b> in a Supabase database hosted in the European Union (Ireland).</p>
-      <p><b>Quote links:</b> anyone who has a quote's link can see that quote, your business details and banking details.</p>
-      <p><b>Online payments:</b> PayFast handles these. We never see card details. We store your PayFast merchant details and which payments arrived.</p>
-      <p><b>Scanned slips:</b> read on your device. We store only the shop and total you save.</p>
-      <p><b>Your choices:</b> you can delete jobs in the app. To see, correct or delete other information, contact the person who invited you to QuotaPay.</p></div>
-      <button class="btn plain" id="back">Back</button>`;
-    $('#back').onclick=()=>login(up);
-  };
+    <p class="muted">We store your customers' names, numbers and job details so you can quote and invoice them. <a href="#" id="privacy">Privacy</a></p>
+    <button type="button" class="link" id="about">What is QuotaPay?</button>`;
+  $('#privacy').onclick=e=>{e.preventDefault();privacy(()=>login(up))};
+  $('#about').onclick=()=>{welcome();scrollTo(0,0)};
   if(linkError)$('#msg').textContent='That email link did not work: '+linkError;
   $('#swap').onclick=()=>login(!up);
   socialButtons();
@@ -559,9 +945,10 @@ function login(up){
 
 async function start(){
   const {data:{session}}=await db.auth.getSession();
-  if(!session)return login();
+  if(!session)return linkError?login():welcome();
   if(recovering)return newPassword();
-  const biz=ok(await db.from('quotapay_businesses').select('name,phone,bank,logo').maybeSingle());
+  document.body.className='';
+  const biz=ok(await db.from('quotapay_businesses').select('name,phone,bank,logo,vat_no,address').maybeSingle());
   data.jobs=ok(await db.from('quotapay_jobs').select('*').order('id',{ascending:false}));
   $('#settingsBtn').hidden=false;
   if(biz){data.biz=biz;home()}else $('#settingsBtn').click();
