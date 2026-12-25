@@ -273,6 +273,7 @@ const pages=[
   ['',[['Dashboard',()=>home()],['New quote',()=>form()],['Jobs',()=>jobsPage()],['Follow up',()=>followPage()],['Customers',()=>customers()],['Monthly report',()=>report()]]],
   ['Scan',[['Scan receipt',()=>scan('receipt')],['Scan invoice',()=>scan('invoice')]]],
   ['Receipts and invoices',[['Scanned receipts',()=>docs('receipt')],['Scanned invoices',()=>docs('invoice')],['Receipts sent',()=>docs('sent')],['Receipts received',()=>docs('received')]]],
+  ['Try it out',[['Change balance (demo)',()=>changeDemo()]]],
   ['Account',[['My profile',()=>profile()],['Payments and VAT',()=>moneySettings()],['Permissions',()=>permissionsPage()],['Log out',async()=>{await db.auth.signOut();location.reload()}]]]
 ];
 $('#menuBtn').onclick=()=>{
@@ -1060,6 +1061,86 @@ function moneySettings(){
   };
 }
 
+// ---- Demo of the change balance. Pretend money, kept only on this phone: nothing is sent to the server.
+const demoShops=['Corner Spaza','Mama T Salon','Fresh Market'];
+const demoLoad=()=>{
+  try{const d=JSON.parse(localStorage.getItem('quotapay-change'));if(d&&Array.isArray(d.moves)&&d.code)return d}catch(e){}
+  return {code:String(1000+Math.floor(Math.random()*9000)),moves:[],ask:null};
+};
+let demo=null;
+const demoSave=()=>{try{localStorage.setItem('quotapay-change',JSON.stringify(demo))}catch(e){}};
+const demoBalance=()=>demo.moves.reduce((t,m)=>t+(m.type==='add'?m.c:-m.c),0);
+const rand=c=>money(c/100),toCents=v=>Math.round(parseFloat(v)*100)||0;
+
+function changeDemo(tab='me',shop=demoShops[0],note=''){
+  demo=demo||demoLoad();
+  document.body.className='';
+  const tabs={me:'Shopper',till:'Till',shops:'Shops'};
+  view.innerHTML=`<h2>Change balance</h2><p class="warn"><b>Demo with pretend money.</b> Do not take real cash with this.</p>
+    <div class="chips">${Object.entries(tabs).map(([k,v])=>`<button data-tab="${k}" class="${k===tab?'on':''}" aria-pressed="${k===tab}">${v}${k==='me'&&demo.ask?' (1)':''}</button>`).join('')}</div>
+    ${note?`<p class="card" role="status">${esc(note)}</p>`:''}<div id="demo"></div>
+    <button class="link" id="reset" style="margin-top:16px">Start the demo again</button><button class="btn plain" id="back">Back</button>`;
+  const go=(t,n)=>{demoSave();changeDemo(t,shop,n);scrollTo(0,0)},box=$('#demo');
+  view.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>changeDemo(b.dataset.tab,shop));
+  $('#reset').onclick=()=>{if(confirm('Clear the pretend balance and start again?')){try{localStorage.removeItem('quotapay-change')}catch(e){}demo=null;changeDemo()}};
+  $('#back').onclick=()=>data.biz.name?home():(history.replaceState(null,'',here()),start());
+
+  if(tab==='me'){
+    box.innerHTML=`${demo.ask?`<div class="card" style="border:2px solid var(--green)"><b>${esc(demo.ask.shop)} asks for ${rand(demo.ask.c)}</b><br><small>Only approve if you are buying from them now.</small>
+        <div class="two"><button class="btn green" id="ok">Approve</button><button class="btn plain" id="no">Decline</button></div></div>`:''}
+      <div class="tiles"><div class="card lead"><small>My change balance</small><b>${rand(demoBalance())}</b><small>Pretend money</small></div></div>
+      <div class="card" style="margin-top:10px;text-align:center"><small>Say this code at the till to save your change</small><div class="total" style="letter-spacing:.2em;font-size:38px">${esc(demo.code)}</div></div>
+      <h2 style="margin-top:20px">What happened</h2>${demo.moves.slice().reverse().map(m=>`<div class="card"><div class="row"><b>${esc(m.shop)}</b><b>${m.type==='add'?'+':'−'}${rand(m.c)}</b></div><small>${m.type==='add'?'Change saved':'Paid from balance'} · ${shortDate(m.date)}</small></div>`).join('')||'<p class="muted">Nothing yet. Open Till to save your first change.</p>'}`;
+    if(demo.ask){
+      const {shop:who,c}=demo.ask;
+      $('#ok').onclick=()=>{
+        demo.ask=null;
+        if(c>demoBalance())return go('me','There is not enough in the balance.');
+        demo.moves.push({type:'pay',shop:who,c,date:new Date().toISOString()});go('me',`Paid ${rand(c)} to ${who}.`);
+      };
+      $('#no').onclick=()=>{demo.ask=null;go('me','Payment declined. Nothing was taken.')};
+    }
+  }
+  if(tab==='till'){
+    box.innerHTML=`<label for="who">Shop</label><select id="who">${demoShops.map(x=>`<option${x===shop?' selected':''}>${x}</option>`).join('')}</select>
+      <form class="card" id="give" style="margin-top:12px" novalidate><b>Customer pays cash</b>
+        <div class="two"><div><label for="cost">Price</label><input id="cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="46.70"></div><div><label for="cash">Cash given</label><input id="cash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="50"></div></div>
+        <div class="row" style="margin-top:12px"><span>Change</span><span class="total" id="chg">${rand(0)}</span></div>
+        <label for="code1">Customer's code</label><input id="code1" inputmode="numeric" maxlength="4" autocomplete="off">
+        <p class="muted" id="m1" role="alert"></p><button class="btn green">Add change to QuotaPay</button></form>
+      <form class="card" id="take" novalidate><b>Customer pays with their balance</b>
+        <label for="due">Amount</label><input id="due" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rands">
+        <label for="code2">Customer's code</label><input id="code2" inputmode="numeric" maxlength="4" autocomplete="off">
+        <p class="muted" id="m2" role="alert"></p><button class="btn">Ask customer to approve</button></form>`;
+    $('#who').onchange=()=>{shop=$('#who').value};
+    const change=()=>toCents($('#cash').value)-toCents($('#cost').value);
+    $('#cost').oninput=$('#cash').oninput=()=>{$('#chg').textContent=rand(Math.max(0,change()))};
+    $('#give').onsubmit=e=>{
+      e.preventDefault();const c=change();
+      if(!(toCents($('#cost').value)>0)||!(toCents($('#cash').value)>0)){$('#m1').textContent='Enter the price and the cash given.';return}
+      if(c<=0){$('#m1').textContent=c?'The cash is less than the price.':'There is no change to add.';return}
+      if(c>20000){$('#m1').textContent='This is for small change, up to R200.';return}
+      if($('#code1').value.trim()!==demo.code){$('#m1').textContent='That code is not right. It is on the Shopper page.';return}
+      demo.moves.push({type:'add',shop,c,date:new Date().toISOString()});go('me',`${rand(c)} change from ${shop} was added to your balance.`);
+    };
+    $('#take').onsubmit=e=>{
+      e.preventDefault();const c=toCents($('#due').value);
+      if(!(c>0)){$('#m2').textContent='Enter the amount.';return}
+      if($('#code2').value.trim()!==demo.code){$('#m2').textContent='That code is not right. It is on the Shopper page.';return}
+      if(c>demoBalance()){$('#m2').textContent='The customer does not have enough in their balance.';return}
+      demo.ask={shop,c};go('me');
+    };
+  }
+  if(tab==='shops'){
+    box.innerHTML=`<p class="muted">A shop that kept coins owes that money. A shop that was paid from a balance must receive it.</p>${demoShops.map(x=>{
+      const kept=demo.moves.filter(m=>m.shop===x&&m.type==='add').reduce((t,m)=>t+m.c,0),paid=demo.moves.filter(m=>m.shop===x&&m.type==='pay').reduce((t,m)=>t+m.c,0),net=paid-kept;
+      return `<div class="card"><b>${x}</b><div class="row"><span>Coins kept</span><span>${rand(kept)}</span></div><div class="row"><span>Paid from balances</span><span>${rand(paid)}</span></div>
+        <div class="row"><b>${net>0?'Must receive':net<0?'Must pay in':'Nothing to settle'}</b><b>${net?rand(Math.abs(net)):''}</b></div></div>`}).join('')}
+      <div class="card"><div class="row"><b>Still held for shoppers</b><b>${rand(demoBalance())}</b></div></div>
+      <p class="muted">With real money, a partner bank would hold this amount and move it between the shops.</p>`;
+  }
+}
+
 function newPassword(){
   document.body.className='auth';
   view.innerHTML=`<h2>Choose a new password</h2><form id="r" novalidate>
@@ -1307,7 +1388,8 @@ else{
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   db.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recovering=true;setTimeout(newPassword)}});
   const token=new URLSearchParams(location.search).get('q');
-  if(token)new URLSearchParams(location.search).has('paid')?afterPaying(token):publicQuote(token);else start();
+  if(new URLSearchParams(location.search).get('demo')==='change')changeDemo();
+  else if(token)new URLSearchParams(location.search).has('paid')?afterPaying(token):publicQuote(token);else start();
 }
 </script>
 </body>
